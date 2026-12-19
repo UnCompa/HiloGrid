@@ -1,0 +1,28 @@
+/* Sistema de diseño HiloGrid — tokens.
+   El acento (--accent) es el ÚNICO color vibrante y se reserva para:
+   el hilo activo, estados en curso, dependencias resaltadas y elementos interactivos clave. */
+:root {
+  color-scheme: dark;
+
+  --bg-0: #0a0a0c;
+  --bg-1: #101013;
+  --bg-2: #15151a;
+  --bg-3: #1b1b21;
+
+  --line: #25252c;
+  --line-strong: #34343d;
+
+  --text-0: #ececf0;
+  --text-1: #a1a1ab;
+  --text-2: #6f6f7a;
+
+  --accent: #3b82f6;
+  --accent-soft: rgb(59 130 246 / 0.12);
+  --accent-line: rgb(59 130 246 / 0.5);
+
+  --radius: 8px;
+  --radius-sm: 5px;
+  --font: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Inter, Roboto, sans-serif;
+  --mono: ui-monospace, "SF Mono", Menlo, monospace;
+  --drawer-w: min(460px, 100vw);
+}
