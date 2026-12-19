@@ -1,4 +1,4 @@
-import type { Database } from "bun:sqlite";
+import type { Db } from "./db";
 
 type Tag = "decision" | "blocker" | "next";
 // [hace cuántos minutos, autor, tag | "change" | null, texto, resuelto?]
@@ -73,30 +73,30 @@ const PROJECTS: { name: string; tasks: T[] }[] = [
   },
 ];
 
-export function seed(db: Database) {
-  const mkProject = db.query("INSERT INTO projects (name) VALUES (?) RETURNING id");
-  const mkTask = db.query(
-    "INSERT INTO tasks (project_id, title, status, priority, assignee, created_at) VALUES (?,?,?,?,?,?) RETURNING id",
-  );
-  const mkDep = db.query("INSERT INTO task_deps (task_id, depends_on_id) VALUES (?,?)");
-  const mkEntry = db.query("INSERT INTO entries (task_id, kind, tag, body, author, resolved, created_at) VALUES (?,?,?,?,?,?,?)");
-
+export function seed(db: Db) {
   db.transaction(() => {
     for (const p of PROJECTS) {
-      const pid = (mkProject.get(p.name) as { id: number }).id;
+      const pid = db.get<{ id: number }>("INSERT INTO projects (name) VALUES (?) RETURNING id", p.name)!.id;
       const ids: number[] = [];
       for (const t of p.tasks) {
-        const id = (mkTask.get(pid, t.title, t.status, t.priority, t.assignee, ago(t.age)) as { id: number }).id;
+        const id = db.get<{ id: number }>(
+          "INSERT INTO tasks (project_id, title, status, priority, assignee, created_at) VALUES (?,?,?,?,?,?) RETURNING id",
+          pid, t.title, t.status, t.priority, t.assignee, ago(t.age),
+        )!.id;
         ids.push(id);
-        mkEntry.run(id, "change", null, "Tarea creada", t.assignee || "Marta", 0, ago(t.age));
+        insertEntry(db, id, "change", null, "Tarea creada", t.assignee || "Marta", 0, ago(t.age));
       }
       p.tasks.forEach((t, i) => {
-        for (const dep of t.deps ?? []) mkDep.run(ids[i], ids[dep - 1]);
+        for (const dep of t.deps ?? []) db.run("INSERT INTO task_deps (task_id, depends_on_id) VALUES (?,?)", ids[i], ids[dep - 1]);
         for (const [min, author, tag, text, resolved] of t.thread ?? []) {
           const isChange = tag === "change";
-          mkEntry.run(ids[i], isChange ? "change" : "note", isChange ? null : tag, text, author, resolved ? 1 : 0, ago(min));
+          insertEntry(db, ids[i], isChange ? "change" : "note", isChange ? null : tag, text, author, resolved ? 1 : 0, ago(min));
         }
       });
     }
-  })();
+  });
+}
+
+function insertEntry(db: Db, taskId: number, kind: string, tag: string | null, body: string, author: string, resolved: number, at: string) {
+  db.run("INSERT INTO entries (task_id, kind, tag, body, author, resolved, created_at) VALUES (?,?,?,?,?,?,?)", taskId, kind, tag, body, author, resolved, at);
 }
