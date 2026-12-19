@@ -1,0 +1,48 @@
+import { IconLink, IconThread } from "./icons";
+import { cx, type Rel } from "./lib";
+import { Assignee, PriorityTag, Signals } from "./parts";
+import type { Task } from "./types";
+
+type Props = {
+  task: Task;
+  rel: Rel;
+  focused: boolean;
+  open: boolean;
+  onOpen: (id: number) => void;
+  onHover: (id: number | null) => void;
+};
+
+export function TaskCard({ task, rel, focused, open, onOpen, onHover }: Props) {
+  return (
+    <div
+      data-task-id={task.id}
+      tabIndex={-1}
+      draggable
+      className={cx("card", rel && `rel-${rel}`, focused && "focused", open && "open")}
+      onClick={() => onOpen(task.id)}
+      onDragStart={(e) => e.dataTransfer.setData("text/plain", String(task.id))}
+      onMouseEnter={() => onHover(task.id)}
+      onMouseLeave={() => onHover(null)}
+    >
+      <div className="card-title">{task.title}</div>
+      <div className="card-meta">
+        <PriorityTag priority={task.priority} />
+        <Signals task={task} />
+        {rel === "up" && <span className="rel-badge">Prerrequisito</span>}
+        {rel === "down" && <span className="rel-badge">Depende de esta</span>}
+      </div>
+      <div className="card-foot">
+        <Assignee name={task.assignee} showName />
+        <span className="spacer" />
+        {task.deps.length > 0 && (
+          <span className="stat" title={`Depende de ${task.deps.length} tarea(s)`}>
+            <IconLink />{task.deps.length}
+          </span>
+        )}
+        <span className="stat" title="Actividad del hilo">
+          <IconThread />{task.activity}
+        </span>
+      </div>
+    </div>
+  );
+}
