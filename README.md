@@ -18,7 +18,7 @@ Todo corre en un solo proceso, **en Bun o en Node** (tú eliges): una API con **
 Uno de los dos runtimes:
 
 - [Bun](https://bun.sh) 1.2 o superior (desarrollado con 1.5), **o**
-- [Node.js](https://nodejs.org) 22.12 o superior.
+- [Node.js](https://nodejs.org) 22.13 o superior (usa el SQLite integrado `node:sqlite`: no hay módulos nativos que compilar).
 
 ## Inicio rápido
 
@@ -62,6 +62,14 @@ npm run build && npm run start:node     # con Node
 
 Variables de entorno: `PORT` cambia el puerto (por defecto `3000`) y `DB_PATH` la ruta de la base de datos (por defecto `tablero.db`).
 
+## Despliegue en HomeDroid / ARM de 32 bits
+
+En teléfonos con CPU ARM de 32 bits (`armv8l`) y Alpine (musl) **Bun no está disponible**, así que se usa Node. El proyecto evita las dependencias con binario nativo que no existen para esa plataforma: el SQLite es el integrado en Node y el frontend se compila con Vite 7 (Rollup), no con Vite 8 (Rolldown).
+
+- Build: `npm run build` (se ejecuta en el propio dispositivo).
+- Arranque: `npm run start:node` (el puerto se elige con `PORT`).
+- Si el build se queda sin memoria: `NODE_OPTIONS=--max-old-space-size=512 npm run build`.
+
 ## Datos
 
 Los datos viven en `tablero.db` (SQLite), que se crea al arrancar y está en `.gitignore`. Para empezar de cero, detén el servidor y borra `tablero.db*`. Los datos de ejemplo se cargan solo cuando la base de datos es nueva. Las bases de datos de versiones anteriores se migran solas.
@@ -70,7 +78,7 @@ Los datos viven en `tablero.db` (SQLite), que se crea al arrancar y está en `.g
 
 La lógica vive en código que no sabe en qué runtime corre. Solo dos piezas dependen del runtime:
 
-- **El driver de SQLite** (`server/db/`): una interfaz mínima `Db` con dos adaptadores, `bun:sqlite` en Bun y `better-sqlite3` en Node. Se elige al arrancar según el runtime.
+- **El driver de SQLite** (`server/db/`): una interfaz mínima `Db` con dos adaptadores, `bun:sqlite` en Bun y `node:sqlite` en Node. Se elige al arrancar según el runtime.
 - **El punto de entrada** (`server/entry-bun.ts`, `server/entry-node.ts`): arrancan el servidor HTTP nativo de cada runtime con el mismo `app.fetch` de Hono.
 
 El resto (rutas, validación, esquema, frontend) es idéntico. En desarrollo, `server/dev.ts` monta Vite como middleware junto a la API en un solo proceso.
@@ -82,7 +90,7 @@ server/
   app.ts               API REST con Hono (agnóstica del runtime)
   schema.ts            Tablas, migración y carga inicial
   seed.ts              Datos de ejemplo
-  db/                  Interfaz Db + adaptadores bun:sqlite y better-sqlite3
+  db/                  Interfaz Db + adaptadores bun:sqlite y node:sqlite
   static.ts            Servidor de archivos estáticos (dist/)
   entry-bun.ts         Producción en Bun
   entry-node.ts        Producción en Node
