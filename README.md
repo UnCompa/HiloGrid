@@ -2,7 +2,7 @@
 
 Gestor de proyectos minimalista basado en **Contexto + Estructura**: la claridad visual de un tablero (**Grid**) junto al seguimiento cronológico de cada tarea (**Hilo**).
 
-Todo corre en un solo proceso: **Bun** sirve la API y la interfaz, **React** es la vista y **SQLite** guarda los datos. No necesita Vite, webpack ni ningún servicio externo.
+Todo corre en un solo proceso, **en Bun o en Node** (tú eliges): una API con **Hono**, la interfaz en **React** (empaquetada con **Vite**) y **SQLite** para los datos. No necesita ningún servicio externo.
 
 ## Características
 
@@ -15,36 +15,81 @@ Todo corre en un solo proceso: **Bun** sirve la API y la interfaz, **React** es 
 
 ## Requisitos
 
-- [Bun](https://bun.sh) 1.2 o superior (desarrollado con 1.5).
+Uno de los dos runtimes:
+
+- [Bun](https://bun.sh) 1.2 o superior (desarrollado con 1.5), **o**
+- [Node.js](https://nodejs.org) 22.12 o superior.
 
 ## Inicio rápido
 
 ```bash
 git clone https://github.com/UnCompa/HiloGrid.git
 cd HiloGrid
+```
+
+**Con Bun**
+
+```bash
 bun install
-bun run dev
+bun run dev:bun
+```
+
+**Con Node**
+
+```bash
+npm install
+npm run dev:node
 ```
 
 Abre <http://localhost:3000>. La primera vez se crean dos proyectos de ejemplo en español, con hilos que incluyen decisiones, bloqueos, siguientes pasos y tareas dependientes.
 
-| Comando         | Qué hace                                       |
-| --------------- | ---------------------------------------------- |
-| `bun run dev`   | Servidor con recarga en caliente               |
-| `bun run start` | Modo producción (`NODE_ENV=production`)        |
+### Producción
 
-Variables de entorno: `PORT` cambia el puerto (por defecto `3000`).
+```bash
+bun run build && bun run start:bun      # con Bun
+npm run build && npm run start:node     # con Node
+```
+
+### Scripts
+
+| Script                         | Qué hace                                                              |
+| ------------------------------ | --------------------------------------------------------------------- |
+| `dev:bun` / `dev:node`         | Desarrollo con recarga en caliente (`dev` equivale a `dev:bun`)       |
+| `build`                        | Genera el frontend en `dist/` con Vite                                |
+| `start:bun` / `start:node`     | Sirve la API y `dist/` (`start` equivale a `start:bun`)               |
+| `test` · `test:bun` · `test:node` | Prueba de humo de la API; `test` la corre en ambos runtimes        |
+| `typecheck`                    | Comprueba los tipos con TypeScript                                    |
+
+Variables de entorno: `PORT` cambia el puerto (por defecto `3000`) y `DB_PATH` la ruta de la base de datos (por defecto `tablero.db`).
 
 ## Datos
 
-Los datos viven en `tablero.db` (SQLite), que se crea al arrancar y está en `.gitignore`. Para empezar de cero, detén el servidor y borra `tablero.db*`. Los datos de ejemplo se cargan solo cuando la base de datos es nueva.
+Los datos viven en `tablero.db` (SQLite), que se crea al arrancar y está en `.gitignore`. Para empezar de cero, detén el servidor y borra `tablero.db*`. Los datos de ejemplo se cargan solo cuando la base de datos es nueva. Las bases de datos de versiones anteriores se migran solas.
+
+## Arquitectura: un núcleo, dos runtimes
+
+La lógica vive en código que no sabe en qué runtime corre. Solo dos piezas dependen del runtime:
+
+- **El driver de SQLite** (`server/db/`): una interfaz mínima `Db` con dos adaptadores, `bun:sqlite` en Bun y `better-sqlite3` en Node. Se elige al arrancar según el runtime.
+- **El punto de entrada** (`server/entry-bun.ts`, `server/entry-node.ts`): arrancan el servidor HTTP nativo de cada runtime con el mismo `app.fetch` de Hono.
+
+El resto (rutas, validación, esquema, frontend) es idéntico. En desarrollo, `server/dev.ts` monta Vite como middleware junto a la API en un solo proceso.
 
 ## Estructura
 
 ```
-server.ts          Servidor Bun: API REST + esquema SQLite + migración
-seed.ts            Datos de ejemplo
-index.html         Entrada; Bun empaqueta el frontend desde aquí
+server/
+  app.ts               API REST con Hono (agnóstica del runtime)
+  schema.ts            Tablas, migración y carga inicial
+  seed.ts              Datos de ejemplo
+  db/                  Interfaz Db + adaptadores bun:sqlite y better-sqlite3
+  static.ts            Servidor de archivos estáticos (dist/)
+  entry-bun.ts         Producción en Bun
+  entry-node.ts        Producción en Node
+  dev.ts               Desarrollo (Bun o Node) con Vite
+  smoke.ts             Prueba de humo de la API
+index.html             Entrada del frontend
+vite.config.ts
 src/
   App.tsx              Layout, filtros, atajos de teclado, resaltado de dependencias
   GridView.tsx         Vista Kanban
@@ -77,7 +122,7 @@ Todas las rutas devuelven JSON.
 Las contribuciones son bienvenidas.
 
 1. Haz un fork y crea una rama: `git checkout -b mi-cambio`.
-2. Verifica los tipos con `bunx tsc` antes de enviar.
+2. Antes de enviar, ejecuta `typecheck` y `test`: la API debe pasar en Bun **y** en Node.
 3. Abre un Pull Request describiendo qué cambia y por qué.
 
 Para errores o ideas, abre un issue.
