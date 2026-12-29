@@ -11,6 +11,7 @@ import { TaskThreadDrawer } from "../features/thread/TaskThreadDrawer";
 import { startTour, tourSeen } from "../features/tour/tour";
 import { Logo } from "../shared/Logo";
 import { cx } from "../shared/lib";
+import { leave } from "../shared/motion";
 import { can, LIMITS, STATUSES, type User } from "../shared/types";
 import { useBoard } from "./useBoard";
 import { useKeyboardShortcuts } from "./useKeyboardShortcuts";
@@ -50,7 +51,15 @@ export function App({ user }: { user: User }) {
   const openTask = tasks.find((t) => t.id === openId) ?? null;
   const relOf = useMemo(() => relationMap(tasks, hoverId ?? openId ?? focusId), [tasks, hoverId, openId, focusId]);
 
+  const drawer = () => document.querySelector<HTMLElement>(".drawer");
+  const closeDrawer = (then?: () => void) =>
+    leave(drawer(), () => {
+      setOpenId(null);
+      then?.();
+    });
+
   const open = (id: number) => {
+    delete drawer()?.dataset.closing; // abrir otra tarea cancela un cierre en curso
     setOpenId(id);
     setFocusId(id);
   };
@@ -58,7 +67,7 @@ export function App({ user }: { user: User }) {
     setSort((s) => (s.key === key ? { key, dir: s.dir === "asc" ? "desc" : "asc" } : { key, dir: key === "title" || key === "assignee" ? "asc" : "desc" }));
 
   useKeyboardShortcuts({
-    onEscape: () => (creating ? setCreating(false) : setOpenId(null)),
+    onEscape: () => (creating ? setCreating(false) : closeDrawer()),
     onStep: (dir) => {
       if (!navOrder.length) return;
       const i = navOrder.findIndex((t) => t.id === focusId);
@@ -160,12 +169,9 @@ export function App({ user }: { user: User }) {
           canEdit={canEdit}
           tasks={tasks}
           assignees={assignees}
-          onClose={() => setOpenId(null)}
+          onClose={() => closeDrawer()}
           onUpdate={board.updateTask}
-          onRemove={(id) => {
-            setOpenId(null);
-            board.removeTask(id);
-          }}
+          onRemove={(id) => closeDrawer(() => board.removeTask(id))}
           onOpenTask={open}
           onChanged={board.refresh}
         />

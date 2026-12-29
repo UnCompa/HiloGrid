@@ -28,18 +28,21 @@ export function Dependencies({ canEdit, task, tasks, onUpdate, onOpenTask }: Pro
           </span>
         ))}
         {canEdit && candidates.length > 0 && (
-          <Menu
-            className="add-dep"
-            align="start"
-            label="Añadir dependencia"
-            trigger={
-              <>
-                <IconPlus width={11} height={11} />
-                Añadir
-              </>
-            }
-            items={candidates.map((t) => ({ label: t.title, icon: <span className={`dot dot-${t.status}`} />, onSelect: () => onUpdate(task.id, { deps: [...task.deps, t.id] }) }))}
-          />
+          // El <span> aísla el desplegable de animateList, que le pisaría la posición.
+          <span>
+            <Menu
+              className="add-dep"
+              align="start"
+              label="Añadir dependencia"
+              trigger={
+                <>
+                  <IconPlus width={11} height={11} />
+                  Añadir
+                </>
+              }
+              items={candidates.map((t) => ({ label: t.title, icon: <span className={`dot dot-${t.status}`} />, onSelect: () => onUpdate(task.id, { deps: [...task.deps, t.id] }) }))}
+            />
+          </span>
         )}
         {!upstream.length && (!canEdit || !candidates.length) && <span className="muted">—</span>}
       </div>
