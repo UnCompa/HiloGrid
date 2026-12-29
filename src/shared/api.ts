@@ -1,6 +1,6 @@
 import type { ErrorCode } from "../../shared/errors";
 import { t } from "./i18n";
-import type { ApiToken, Entry, Member, Overview, Project, Role, Status, Tag, Task, TaskPatch, Trash, User } from "./types";
+import type { ApiToken, Assignable, Entry, Member, MyTask, Overview, Project, Role, Status, Tag, Task, TaskPatch, Trash, User } from "./types";
 
 /** Se emite cuando la sesión deja de valer. */
 export const UNAUTHORIZED = "hg:unauthorized";
@@ -50,6 +50,8 @@ export const api = {
   setMember: (projectId: number, username: string, role: Role) => req<Member[]>(`/api/projects/${projectId}/members`, "PUT", { username, role }),
   removeMember: (projectId: number, userId: number) => req<Member[]>(`/api/projects/${projectId}/members/${userId}`, "DELETE"),
 
+  assignees: (projectId: number) => req<Assignable[]>(`/api/projects/${projectId}/assignees`),
+  myTasks: () => req<MyTask[]>("/api/tasks/mine"),
   tasks: (projectId: number) => req<Task[]>(`/api/projects/${projectId}/tasks`),
   createTask: (projectId: number, title: string, status: Status = "todo") => req<Task>(`/api/projects/${projectId}/tasks`, "POST", { title, status }),
   updateTask: (id: number, patch: TaskPatch) => req<Task>(`/api/tasks/${id}`, "PATCH", patch),

@@ -92,7 +92,7 @@ assert.equal(t.status, "todo");
 assert.equal(t.activity, 1, "registra «Tarea creada»");
 
 // Editar: estado, prioridad, responsable y dependencias generan entradas en el hilo
-r = await call("PATCH", `/api/tasks/${t2.id}`, { status: "doing", priority: "alta", assignee: "Ana", deps: [t.id] });
+r = await call("PATCH", `/api/tasks/${t2.id}`, { status: "doing", priority: "alta", assignee_id: 1, deps: [t.id] });
 assert.equal(r.status, 200);
 assert.deepEqual(r.json.deps, [t.id]);
 assert.equal(r.json.activity, 5);
@@ -320,6 +320,74 @@ if (!serverUrl) {
   assert.equal((await client()("GET", "/api/overview")).status, 401);
 }
 
+// ---------- Responsable ----------
+{
+  const person = async (username: string, name: string) => (await call("POST", "/api/users", { username, name, password: "secreto123" })).json.id as number;
+  const [luz, rai, rai2] = [await person("luz", "Luz Ñíguez"), await person("rai", "Rai"), await person("rai2", "Rai")];
+  const pid = (await call("POST", "/api/projects", { name: "Responsables" })).json.id;
+  const join_ = (username: string) => call("PUT", `/api/projects/${pid}/members`, { username, role: "editor" });
+  const asLuz = client();
+  await asLuz("POST", "/api/auth/login", { username: "luz", password: "secreto123" });
+  const make = async (title: string, extra = {}) => (await call("POST", `/api/projects/${pid}/tasks`, { title, ...extra })).json;
+  const task = await make("de Luz");
+  const patch = (body: object) => call("PATCH", `/api/tasks/${task.id}`, body);
+
+  assert.equal((await patch({ assignee_id: luz })).json.code, "invalidAssignee", "aún no es miembro");
+  for (const bad of ["1", -1, 1.5]) assert.equal((await patch({ assignee_id: bad })).status, 400);
+  assert.equal((await patch({ assignee: "Luz" })).json.code, "assigneeById", "el texto libre no se ignora en silencio");
+  assert.equal((await call("POST", `/api/projects/${pid}/tasks`, { title: "x", assignee_id: luz })).status, 400);
+  assert.equal((await asLuz("GET", `/api/projects/${pid}/assignees`)).status, 404);
+  await join_("luz");
+  assert.deepEqual((await asLuz("GET", `/api/projects/${pid}/assignees`)).json.map((u: any) => u.username), ["admin", "luz"], "miembros y administradores");
+
+  let r = await patch({ assignee_id: luz });
+  assert.deepEqual([r.json.assignee_id, r.json.assignee], [luz, "Luz Ñíguez"]);
+  assert.equal((await call("GET", `/api/tasks/${task.id}/thread`)).json.at(-1).body, "Responsable: Sin asignar → Luz Ñíguez");
+  assert.equal((await patch({ assignee_id: luz })).json.activity, r.json.activity, "repetirlo no escribe en el hilo");
+  const mine = async () => (await asLuz("GET", "/api/tasks/mine")).json;
+  assert.deepEqual((await mine()).map((x: any) => [x.id, x.project_name]), [[task.id, "Responsables"]]);
+  assert.equal((await make("directa", { assignee_id: luz })).assignee, "Luz Ñíguez");
+
+  // Fuera de «Mis tareas»: papelera y proyectos de los que ya no es miembro
+  await call("DELETE", `/api/tasks/${task.id}`);
+  assert.equal((await mine()).length, 1);
+  await call("POST", `/api/trash/tasks/${task.id}/restore`, {});
+  assert.equal((await mine()).length, 2, "al restaurar vuelve con su responsable");
+  await call("DELETE", `/api/projects/${pid}`);
+  assert.deepEqual(await mine(), []);
+  await call("POST", `/api/trash/projects/${pid}/restore`, {});
+  await call("DELETE", `/api/projects/${pid}/members/${luz}`);
+  assert.deepEqual(await mine(), []);
+  assert.equal((await patch({ title: "sigue editable", assignee_id: luz })).json.assignee_id, luz, "quitarlo del proyecto no rompe la tarea");
+
+  // Usuario borrado: queda el nombre como texto, y se puede reasignar o quitar
+  await call("DELETE", `/api/users/${luz}`);
+  r = await patch({ priority: "alta" });
+  assert.deepEqual([r.json.assignee_id, r.json.assignee], [null, "Luz Ñíguez"]);
+  r = await patch({ assignee_id: null });
+  assert.deepEqual([r.json.assignee_id, r.json.assignee], [null, ""], "quitar borra el texto heredado");
+
+  // Migración desde texto libre: enlaza solo lo inequívoco entre quienes pueden asignarse
+  const names = ["  LUZ ñíguez ", "RAI2", "Rai", "Nadie", "Admin"];
+  const ids: number[] = [];
+  for (const name of names) ids.push((await make(name)).id);
+  await join_("rai");
+  await join_("rai2");
+  const back = (await call("POST", "/api/users", { username: "luz", name: "Luz Ñíguez", password: "secreto123" })).json.id;
+  await join_("luz");
+  const exec = (statement: string) =>
+    store.sqlite ? store.sqlite.run(sql.raw(statement)) : store.tx((db) => (db as unknown as { execute(q: unknown): Promise<unknown> }).execute(sql.raw(statement)));
+  await exec("ALTER TABLE tasks DROP COLUMN assignee_id");
+  for (const [i, name] of names.entries()) await exec(`UPDATE tasks SET assignee = '${name}' WHERE id = ${ids[i]}`);
+  await initSchema(store);
+  await initSchema(store);
+  const migrated = new Map((await call("GET", `/api/projects/${pid}/tasks`)).json.map((x: any) => [x.id, [x.assignee_id, x.assignee]]));
+  assert.deepEqual(ids.map((id) => migrated.get(id)), [[back, "Luz Ñíguez"], [rai2, "Rai"], [null, "Rai"], [null, "Nadie"], [1, "Admin"]]);
+  await call("DELETE", `/api/projects/${pid}`);
+  await call("DELETE", `/api/trash/projects/${pid}`);
+  for (const id of [rai, rai2, back]) await call("DELETE", `/api/users/${id}`);
+}
+
 // ---------- Permisos ----------
 assert.equal((await call("POST", "/api/users", { username: "eva", name: "Eva", password: "corta" })).status, 400);
 const eva = (await call("POST", "/api/users", { username: "eva", name: "Eva", password: "secreto123" })).json;
@@ -369,6 +437,8 @@ const rpc = async (method: string, params: unknown, bearer = token) => {
 const tool = (name: string, args: object) => rpc("tools/call", { name, arguments: args });
 assert.equal((await rpc("tools/list", {}, "hg_falso")).status, 401);
 const names = (await rpc("tools/list", {})).result.tools.map((t: any) => t.name);
+assert.ok(names.includes("my_tasks") && names.includes("list_assignees"));
+assert.equal((await tool("update_task", { task_id: 1, assignee: "Eva" })).result.isError, true, "MCP tampoco ignora el texto libre");
 assert.ok(names.includes("add_note") && !names.some((n: string) => n.startsWith("delete")));
 const added = JSON.parse((await tool("add_note", { task_id: 1, body: "Decidido por el agente", tag: "decision" })).result.content[0].text);
 assert.equal(added.author, "Eva (agente)");

@@ -14,11 +14,14 @@ export function relationMap(tasks: Task[], activeId: number | null): (id: number
 export type Filters = { query: string; assignee: string; onlyBlocked: boolean };
 export const NO_FILTERS: Filters = { query: "", assignee: "all", onlyBlocked: false };
 
+/** Valor del responsable en filtros y selectores: por usuario, por texto heredado o "none". */
+export const assigneeKey = (t: Pick<Task, "assignee" | "assignee_id">) => (t.assignee_id ? `u:${t.assignee_id}` : t.assignee ? `t:${t.assignee}` : "none");
+
 export function filterTasks(tasks: Task[], { query, assignee, onlyBlocked }: Filters) {
   const needle = query.trim().toLowerCase();
   return tasks.filter((t) => {
     if (onlyBlocked && !t.blockers) return false;
-    if (assignee === "none" ? t.assignee !== "" : assignee !== "all" && t.assignee !== assignee) return false;
+    if (assignee !== "all" && assigneeKey(t) !== assignee) return false;
     return !needle || `${t.title} ${t.description} ${t.assignee}`.toLowerCase().includes(needle);
   });
 }

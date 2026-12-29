@@ -1,4 +1,4 @@
-import { and, count, eq, isNull, sql } from "drizzle-orm";
+import { and, count, eq, isNotNull, isNull, or, sql } from "drizzle-orm";
 import type { Project, Role, User } from "../../../shared/domain";
 import type { Db } from "../../db";
 import { projectMembers, projects, tasks, users } from "../../db/schema";
@@ -51,3 +51,12 @@ export async function setMember(db: Db, project_id: number, user_id: number, rol
 }
 export const removeMember = async (db: Db, projectId: number, userId: number) =>
   (await db.delete(projectMembers).where(and(eq(projectMembers.project_id, projectId), eq(projectMembers.user_id, userId))).returning()).length > 0;
+
+/** A quién se le puede asignar una tarea del proyecto: sus miembros y los administradores. */
+export const listAssignees = async (db: Db, projectId: number) =>
+  db
+    .select({ user_id: users.id, username: users.username, name: users.name })
+    .from(users)
+    .leftJoin(projectMembers, and(eq(projectMembers.user_id, users.id), eq(projectMembers.project_id, projectId)))
+    .where(or(eq(users.is_admin, true), isNotNull(projectMembers.user_id)))
+    .orderBy(users.name, users.id);

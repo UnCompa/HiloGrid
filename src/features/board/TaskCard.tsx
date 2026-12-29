@@ -50,7 +50,7 @@ export function TaskCard({ task, rel, focused, canEdit, open, onOpen, onHover, g
       </div>
       <div className="card-title">{task.title}</div>
       <div className="card-foot">
-        <Assignee name={task.assignee} showName />
+        <Assignee name={task.assignee} legacy={!task.assignee_id} showName />
         <span className="spacer" />
         {task.deps.length > 0 && (
           <span className="stat" title={t.board.dependsOnCount(task.deps.length)}>

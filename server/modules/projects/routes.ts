@@ -5,7 +5,7 @@ import type { Store } from "../../db";
 import { badRequest, idParam, notFound, oneOf, readBody, required } from "../../http";
 import type { AuthEnv } from "../auth/middleware";
 import { findByUsername } from "../auth/repository";
-import { createProject, listMembers, listProjects, removeMember, renameProject, setMember, trashProject } from "./repository";
+import { createProject, listAssignees, listMembers, listProjects, removeMember, renameProject, setMember, trashProject } from "./repository";
 
 const NAME_REQUIRED = "nameRequired";
 
@@ -39,6 +39,15 @@ export const projectRoutes = (store: Store) =>
         await store.tx(async (db) => {
           await requireProject(db, c.var.user, id);
           return listMembers(db, id);
+        }),
+      );
+    })
+    .get("/:id/assignees", async (c) => {
+      const id = idParam(c);
+      return c.json(
+        await store.tx(async (db) => {
+          await requireProject(db, c.var.user, id);
+          return listAssignees(db, id);
         }),
       );
     })

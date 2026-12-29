@@ -45,6 +45,8 @@ export const en: Dict = {
     invalidPriority: () => "Invalid priority",
     invalidDependency: () => "Invalid dependency",
     circularDependency: () => "Circular dependency: that task already depends on this one (maybe through a task in the trash)",
+    invalidAssignee: () => "Invalid assignee: must be a project member or an administrator",
+    assigneeById: () => "Use assignee_id (user id) to set the assignee",
     noteEmpty: () => "The note can't be empty",
     invalidTag: () => "Invalid tag",
     blockerNotFound: () => "Blocker not found",
@@ -80,6 +82,7 @@ export const en: Dict = {
     add: "Add",
     create: "Create",
     unassigned: "Unassigned",
+    noAccount: (name) => `${name} (no account)`,
     now: "now",
   },
   language: "Language",
@@ -190,6 +193,7 @@ export const en: Dict = {
     shown: (shown, total) => `Showing ${shown} of ${total}.`,
     loadFailed: "Couldn't load the overview",
   },
+  mine: { title: "My tasks", empty: "Nothing is assigned to you.", loadFailed: "Couldn't load your tasks" },
   shortcuts: { move: "move", open: "open", new: "new", close: "close" },
 
   board: {

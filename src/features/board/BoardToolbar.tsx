@@ -10,7 +10,8 @@ export type View = "grid" | "table";
 type Props = {
   filters: Filters;
   onFilters: (filters: Filters) => void;
-  assignees: string[];
+  /** Responsables presentes en las tareas, con la clave de `assigneeKey`. */
+  assignees: { value: string; name: string; legacy: boolean }[];
   view: View;
   onView: (view: View) => void;
   /** Sin él no se muestra el botón (solo lectura). */
@@ -32,7 +33,7 @@ export function BoardToolbar({ filters, onFilters, assignees, view, onView, onNe
         options={[
           { value: "all", label: t.board.everyone },
           { value: "none", label: t.common.unassigned, icon: <Assignee name="" /> },
-          ...assignees.map((a) => ({ value: a, label: a, icon: <Assignee name={a} /> })),
+          ...assignees.map((a) => ({ value: a.value, label: a.legacy ? t.common.noAccount(a.name) : a.name, icon: <Assignee name={a.name} legacy={a.legacy} /> })),
         ]}
       />
       <button type="button" className={cx("pill", filters.onlyBlocked && "on")} aria-pressed={filters.onlyBlocked} onClick={() => set({ onlyBlocked: !filters.onlyBlocked })}>

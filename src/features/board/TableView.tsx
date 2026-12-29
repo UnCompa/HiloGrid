@@ -66,7 +66,7 @@ export function TableView({ rows, sort, onSort, focusId, openId, relOf, onOpen, 
                   <span className="status">{task.status === "done" ? <DoneCheck id={task.id} /> : <span className={`dot dot-${task.status}`} />}{t.status[task.status]}</span>
                 </td>
                 <td><PriorityTag priority={task.priority} /></td>
-                <td><Assignee name={task.assignee} showName /></td>
+                <td><Assignee name={task.assignee} legacy={!task.assignee_id} showName /></td>
                 <td><span className="signals"><Signals task={task} /></span></td>
                 <td className="num">{task.deps.length > 0 && <span className="stat"><IconLink />{task.deps.length}</span>}</td>
                 <td className="num"><span className="stat"><IconThread />{task.activity}</span></td>

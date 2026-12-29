@@ -1,12 +1,15 @@
 import { useEffect, useState } from "react";
 import { Picker } from "../../shared/Menu";
-import { PriorityTag } from "../../shared/parts";
-import { LIMITS, PRIORITIES, STATUSES, type Task, type TaskPatch } from "../../shared/types";
+import { api } from "../../shared/api";
+import { Assignee, PriorityTag } from "../../shared/parts";
+import { attempt } from "../../shared/toast";
+import { type Assignable, LIMITS, PRIORITIES, STATUSES, type Task, type TaskPatch } from "../../shared/types";
+import { assigneeKey } from "../board/logic";
 import { t } from "../../shared/i18n";
 
-type Props = { task: Task; canEdit: boolean; assignees: string[]; onUpdate: (id: number, patch: TaskPatch) => void };
+type Props = { task: Task; canEdit: boolean; onUpdate: (id: number, patch: TaskPatch) => void };
 
-export function TaskFields({ task, canEdit, assignees, onUpdate }: Props) {
+export function TaskFields({ task, canEdit, onUpdate }: Props) {
   const [title, setTitle] = useState(task.title);
   const [desc, setDesc] = useState(task.description);
 
@@ -15,6 +18,31 @@ export function TaskFields({ task, canEdit, assignees, onUpdate }: Props) {
     setTitle(task.title);
     setDesc(task.description);
   }, [task.id, task.title, task.description]);
+
+  const [people, setPeople] = useState<Assignable[]>([]);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: task.id vuelve a pedirlos por si cambiaron los miembros
+  useEffect(() => {
+    let current = true;
+    attempt(t.members.loadFailed, async () => {
+      const list = await api.assignees(task.project_id);
+      if (current) setPeople(list);
+    });
+    return () => {
+      current = false;
+    };
+  }, [task.project_id, task.id]);
+  const assigneeOptions = [
+    { value: "none", label: t.common.unassigned, icon: <Assignee name="" /> },
+    ...people.map((p) => ({
+      value: `u:${p.user_id}`,
+      label: people.some((o) => o !== p && o.name === p.name) ? `${p.name} (@${p.username})` : p.name,
+      icon: <Assignee name={p.name} />,
+    })),
+  ];
+  // El actual puede no estar en la lista: texto heredado, o alguien que salió del proyecto.
+  const current = assigneeKey(task);
+  if (!assigneeOptions.some((o) => o.value === current))
+    assigneeOptions.push({ value: current, label: task.assignee_id ? task.assignee : t.common.noAccount(task.assignee), icon: <Assignee name={task.assignee} legacy={!task.assignee_id} /> });
 
   const commitTitle = () => {
     const next = title.trim();
@@ -53,19 +81,15 @@ export function TaskFields({ task, canEdit, assignees, onUpdate }: Props) {
               options={PRIORITIES.map((p) => ({ value: p.key, label: t.priority[p.key], icon: <PriorityTag priority={p.key} iconOnly /> }))}
             />
           </div>
-          <label>
+          <div className="field">
             {t.thread.assignee}
-            <input
-              key={task.id + task.assignee}
-              list="assignees"
-              maxLength={LIMITS.person}
-              defaultValue={task.assignee}
-              placeholder={t.common.unassigned}
-              onBlur={(e) => e.target.value.trim() !== task.assignee && onUpdate(task.id, { assignee: e.target.value.trim() })}
-              onKeyDown={(e) => e.key === "Enter" && (e.target as HTMLInputElement).blur()}
+            <Picker
+              label={t.thread.assignee}
+              value={current}
+              onChange={(key) => key !== current && onUpdate(task.id, { assignee_id: key === "none" ? null : Number(key.slice(2)) })}
+              options={assigneeOptions}
             />
-            <datalist id="assignees">{assignees.map((a) => <option key={a} value={a} />)}</datalist>
-          </label>
+          </div>
         </div>
 
         <textarea

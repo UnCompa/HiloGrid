@@ -13,10 +13,11 @@ export function PriorityTag({ priority, iconOnly }: { priority: Priority; iconOn
   );
 }
 
-export function Assignee({ name, showName = false }: { name: string; showName?: boolean }) {
+/** `legacy`: nombre heredado del texto libre, sin cuenta detrás. */
+export function Assignee({ name, showName = false, legacy = false }: { name: string; showName?: boolean; legacy?: boolean }) {
   return (
-    <span className="assignee" title={name || t.common.unassigned}>
-      <span className={cx("avatar", !name && "none")}>{name ? initials(name) : ""}</span>
+    <span className="assignee" title={legacy && name ? t.common.noAccount(name) : name || t.common.unassigned}>
+      <span className={cx("avatar", (!name || legacy) && "none")}>{name ? initials(name) : ""}</span>
       {showName && <span className="assignee-name">{name || t.common.unassigned}</span>}
     </span>
   );

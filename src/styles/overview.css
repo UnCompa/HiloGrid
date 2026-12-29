@@ -3,7 +3,7 @@
 .overview-link { display: flex; align-items: center; gap: 8px; width: 100%; padding: 6px 8px; border-radius: var(--radius-sm); color: var(--text-1); text-align: left; }
 .overview-link:hover { background: var(--bg-3); color: var(--text-0); }
 .overview-link.active { background: var(--bg-3); color: var(--text-0); box-shadow: inset 2px 0 0 var(--accent); }
-.overview-entry { align-self: flex-start; }
+.page-entries { gap: 8px; }
 /* .mobile-only debe seguir oculto en escritorio aunque .ghost ponga su propio display */
 @media (min-width: 901px) { .ghost.mobile-only { display: none; } }
 

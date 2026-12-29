@@ -17,7 +17,6 @@ type Props = {
   task: Task;
   canEdit: boolean;
   tasks: Task[];
-  assignees: string[];
   onClose: () => void;
   onUpdate: (id: number, patch: TaskPatch) => void;
   onRemove: (id: number) => void;
@@ -25,7 +24,7 @@ type Props = {
   onChanged: () => void;
 };
 
-export function TaskThreadDrawer({ task, canEdit, tasks, assignees, onClose, onUpdate, onRemove, onOpenTask, onChanged }: Props) {
+export function TaskThreadDrawer({ task, canEdit, tasks, onClose, onUpdate, onRemove, onOpenTask, onChanged }: Props) {
   const { entries, addNote, toggleResolved } = useThread(task, onChanged);
   const [filter, setFilter] = useState<"all" | Tag>("all");
   const [deleting, setDeleting] = useState(false);
@@ -56,7 +55,7 @@ export function TaskThreadDrawer({ task, canEdit, tasks, assignees, onClose, onU
             <IconClose />
           </button>
         </div>
-        <TaskFields canEdit={canEdit} task={task} assignees={assignees} onUpdate={onUpdate} />
+        <TaskFields canEdit={canEdit} task={task} onUpdate={onUpdate} />
         <Dependencies canEdit={canEdit} task={task} tasks={tasks} onUpdate={onUpdate} onOpenTask={onOpenTask} />
       </header>
 

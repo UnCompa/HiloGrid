@@ -3,11 +3,12 @@ import { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import { LIMITS, PRIORITY_KEYS, STATUS_KEYS, TAG_KEYS, type User } from "../../../shared/domain";
 import { AGENT_SUFFIX } from "../../../shared/history";
+import { requireProject } from "../../access";
 import type { Store } from "../../db";
 import { MAX_ID } from "../../http";
 import { publish } from "../events/bus";
-import { listProjects } from "../projects/repository";
-import { createTask, projectTasks, updateTask } from "../tasks/service";
+import { listAssignees, listProjects } from "../projects/repository";
+import { createTask, myTasks, projectTasks, updateTask } from "../tasks/service";
 import { setBlockerResolved, taskThread, writeNote } from "../thread/service";
 
 const id = z.number().int().positive().max(MAX_ID);
@@ -15,7 +16,7 @@ const fields = {
   description: z.string().max(LIMITS.description).optional(),
   status: z.enum(STATUS_KEYS).optional(),
   priority: z.enum(PRIORITY_KEYS).optional(),
-  assignee: z.string().max(LIMITS.person).optional(),
+  assignee_id: id.nullable().optional().describe("Id de usuario del responsable (ver list_assignees); null lo quita."),
 };
 const title = z.string().trim().min(1).max(LIMITS.title);
 
@@ -44,17 +45,31 @@ export function mcpServer(store: Store, user: User) {
     { description: "Tareas de un proyecto. `blockers` son los bloqueos sin resolver; `deps`, de qué tareas depende.", inputSchema: z.object({ project_id: id }) },
     async ({ project_id }) => reply(await store.tx((db) => projectTasks(db, user, project_id))),
   );
+  server.registerTool("my_tasks", { description: "Tareas asignadas a ti en todos tus proyectos.", inputSchema: z.object({}) }, async () =>
+    reply(await store.tx((db) => myTasks(db, user))),
+  );
+  server.registerTool(
+    "list_assignees",
+    { description: "Usuarios a los que se puede asignar una tarea del proyecto (miembros y administradores).", inputSchema: z.object({ project_id: id }) },
+    async ({ project_id }) =>
+      reply(
+        await store.tx(async (db) => {
+          await requireProject(db, user, project_id);
+          return listAssignees(db, project_id);
+        }),
+      ),
+  );
   server.registerTool("get_thread", { description: "Hilo de una tarea: notas y cambios en orden.", inputSchema: z.object({ task_id: id }) }, async ({ task_id }) =>
     reply(await store.tx((db) => taskThread(db, user, task_id))),
   );
   server.registerTool(
     "create_task",
-    { description: "Crea una tarea en un proyecto.", inputSchema: z.object({ project_id: id, title, ...fields }) },
+    { description: "Crea una tarea en un proyecto.", inputSchema: z.strictObject({ project_id: id, title, ...fields }) },
     async (input) => written(await store.tx((db) => createTask(db, actor, input))),
   );
   server.registerTool(
     "update_task",
-    { description: "Cambia campos de una tarea. `deps` reemplaza la lista completa.", inputSchema: z.object({ task_id: id, title: title.optional(), ...fields, deps: z.array(id).optional() }) },
+    { description: "Cambia campos de una tarea. `deps` reemplaza la lista completa.", inputSchema: z.strictObject({ task_id: id, title: title.optional(), ...fields, deps: z.array(id).optional() }) },
     async ({ task_id, ...patch }) => written(await store.tx((db) => updateTask(db, actor, task_id, patch))),
   );
   server.registerTool(

@@ -18,6 +18,8 @@ export const tasks = sqliteTable("tasks", {
   description: text("description").notNull().default(""),
   status: text("status", { enum: STATUS_KEYS }).notNull().default("todo"),
   priority: text("priority", { enum: PRIORITY_KEYS }).notNull().default("media"),
+  assignee_id: integer("assignee_id"), // usuario responsable; null = nadie, o texto heredado en `assignee`
+  // Nombre del responsable. Sobrevive al borrado del usuario. shortcut: si se pudiera renombrar usuarios, actualizarlo entonces.
   assignee: text("assignee").notNull().default(""),
   created_at: createdAt(),
   deleted_at: text("deleted_at"),

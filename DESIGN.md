@@ -101,6 +101,7 @@ Capas de superficie y bordes de 1 px. La única sombra es la del panel y los di�
 ## Components
 
 - **Tarjeta:** `surface` con borde `line`. Prioridad y señales arriba, título, y pie con responsable y contadores.
+- **Responsable:** siempre un usuario (miembro o admin), elegido con `Picker`. El texto heredado sin cuenta lleva avatar discontinuo y «(sin cuenta)». **Mis tareas** agrupa por estado lo asignado a ti en todos los proyectos.
 - **Estado:** punto de color junto al texto; nunca solo color.
 - **Hilo:** línea vertical continua. Los cambios son una línea discreta; las notas, una tarjeta con la etiqueta.
 - **Desplegables:** `Menu` para acciones y `Picker` para elegir un valor (`src/shared/Menu.tsx`). No se usa `<select>`.

@@ -1,6 +1,7 @@
 import { sql } from "drizzle-orm";
 import type { Db, Store } from "./index";
 import { PG_SCHEMA } from "./migrate.pg";
+import { linkAssignees } from "./migrate.assignee";
 import { projects } from "./schema";
 import { seed } from "./seed";
 
@@ -22,7 +23,9 @@ export async function initSchema(store: Store) {
   if (store.sqlite) initSqlite(store.sqlite);
   // En una sola transacción: un arranque a medias no deja ejemplos a medias ni los carga dos veces.
   await store.tx(async (db) => {
-    if (!(await firstRun(db, !!store.sqlite))) return;
+    const first = await firstRun(db, !!store.sqlite);
+    await linkAssignees(db, !!store.sqlite);
+    if (!first) return;
     if ((await db.select({ id: projects.id }).from(projects).limit(1)).length === 0) await seed(db);
   });
 }

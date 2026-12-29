@@ -30,6 +30,7 @@ export const es = {
     add: "Añadir",
     create: "Crear",
     unassigned: "Sin asignar",
+    noAccount: (name: string) => `${name} (sin cuenta)`,
     now: "ahora",
   },
   language: "Idioma",
@@ -140,6 +141,7 @@ export const es = {
     shown: (shown: number, total: number) => `Se muestran ${shown} de ${total}.`,
     loadFailed: "No se cargó el resumen",
   },
+  mine: { title: "Mis tareas", empty: "No tienes tareas asignadas.", loadFailed: "No se cargaron tus tareas" },
   shortcuts: { move: "mover", open: "abrir", new: "nueva", close: "cerrar" },
 
   board: {

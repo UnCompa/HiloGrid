@@ -46,6 +46,9 @@ export type Task = {
   description: string;
   status: Status;
   priority: Priority;
+  /** Id de usuario del responsable. null: sin asignar, o `assignee` es texto heredado sin cuenta. */
+  assignee_id: number | null;
+  /** Nombre visible del responsable ("" = sin asignar). Solo lectura: se asigna con `assignee_id`. */
   assignee: string;
   created_at: string;
   activity: number; // entradas del hilo
@@ -71,7 +74,10 @@ export type Trash = {
   tasks: { id: number; title: string; project_name: string; deleted_at: string }[];
 };
 
-export type TaskPatch = Partial<Pick<Task, "title" | "description" | "status" | "priority" | "assignee" | "deps">>;
+export type TaskPatch = Partial<Pick<Task, "title" | "description" | "status" | "priority" | "assignee_id" | "deps">>;
+/** Alguien a quien se le puede asignar una tarea. */
+export type Assignable = Pick<Member, "user_id" | "username" | "name">;
+export type MyTask = Task & { project_name: string };
 
 /** Entrada de un hilo vista desde el resumen: con su tarea y su proyecto. */
 export type OverviewItem = Pick<Entry, "id" | "task_id" | "kind" | "tag" | "body" | "author" | "created_at"> & { project_id: number; task_title: string };

@@ -1,7 +1,7 @@
 import { and, eq, getColumns, inArray, isNull, sql } from "drizzle-orm";
 import type { Task } from "../../../shared/domain";
 import type { Db } from "../../db";
-import { taskDeps, tasks } from "../../db/schema";
+import { projects, taskDeps, tasks } from "../../db/schema";
 
 // `tasks.id` va escrito a mano: interpolado saldría sin calificar y la subconsulta usaría su propio `id`.
 const { deleted_at: _, ...taskColumns } = getColumns(tasks);
@@ -64,3 +64,12 @@ export async function dependsOn(db: Db, from: number[], target: number) {
   }
   return false;
 }
+
+/** Tareas asignadas al usuario en los proyectos indicados, fuera de la papelera. */
+export const listAssigned = async (db: Db, userId: number, projectIds: number[]) =>
+  db
+    .select({ ...columns, project_name: projects.name })
+    .from(tasks)
+    .innerJoin(projects, eq(projects.id, tasks.project_id))
+    .where(and(eq(tasks.assignee_id, userId), inArray(tasks.project_id, projectIds), isNull(tasks.deleted_at)))
+    .orderBy(tasks.id);
