@@ -76,7 +76,7 @@ El color tiene significado y no decora:
 
 ### Tema
 
-Claro, Oscuro o Sistema (predeterminado), desde el menú de usuario y la pantalla de acceso; se recuerda en `localStorage` (`hg.theme`). `public/theme.js` pone la clase `dark`, `color-scheme` y `theme-color` antes del primer pintado, sin script inline, y en Sistema sigue al SO. Al cambiar, el tema nuevo se revela en círculo desde la opción pulsada (View Transitions); sin soporte o con `prefers-reduced-motion` el cambio es instantáneo.
+Claro, Oscuro o Sistema (predeterminado), desde el menú de usuario y la pantalla de acceso; se recuerda en `localStorage` (`hg.theme`). `public/theme.js` pone la clase `dark`, `color-scheme` y `theme-color` antes del primer pintado, sin script inline, y en Sistema sigue al SO. Al cambiar, el tema nuevo barre la pantalla (View Transitions); sin soporte o con `prefers-reduced-motion` el cambio es instantáneo.
 
 ### Idioma
 
@@ -110,7 +110,19 @@ Capas de superficie y bordes de 1 px. La única sombra es la del panel y los di�
 
 ## Motion
 
-Entre 120 y 260 ms, con salida suave. `animateList` (`@formkit/auto-animate`) para listas; `motion.css` para lo demás. Diálogos y panel también animan la salida, con `leave()` (`src/shared/motion.ts`). Nada se anima solo por decorar, y todo se desactiva con `prefers-reduced-motion`.
+Entre 120 y 400 ms, con salida suave. `animateList` (`@formkit/auto-animate`) para listas; `motion.css` y `effects.css` para lo demás. Diálogos y panel también animan la salida, con `leave()` (`src/shared/motion.ts`). Nada se anima solo por decorar, y todo se desactiva con `prefers-reduced-motion` (queda el movimiento directo: la copia que se arrastra sigue al puntero).
+
+| Efecto | Cuándo | Dónde |
+| --- | --- | --- |
+| Barrido | Cambio de tema claro/oscuro | `theme.ts`, `motion.css` |
+| Descifrado | El título, una vez al cambiar de proyecto; el texto real nunca sale del árbol de accesibilidad | `Decode.tsx` |
+| Tarjeta levantada | Arrastrar entre columnas para cambiar el estado | `features/board/gesture.ts` |
+| Deslizar | Táctil: a la derecha completa, a la izquierda envía a la papelera (con confirmación) | `gesture.ts` |
+| Marca dibujada | Al completar una tarea en esta pestaña | `DoneCheck` |
+| Pliegue | Al borrar una fila o tarjeta; si la petición falla, vuelve | `collapse()` |
+| Pila de avisos | Se despliega al pasar, enfocar o tocar; mientras tanto no caducan | `toast.tsx` |
+
+Gestos: solo para quien puede editar, y siempre con otra vía (el selector de estado y el menú «Eliminar» del panel). Con ratón se arrastra al mover más de 8 px; con el dedo, manteniendo 350 ms, deslizar de lado es la acción y en vertical manda el scroll. En táctil hasta 1280 px las columnas se apilan (dos, o una bajo 600 px) para que deslizar no compita con el scroll horizontal.
 
 ## Do's and Don'ts
 

@@ -3,7 +3,7 @@ import { api } from "../../shared/api";
 import { parseDate } from "../../shared/lib";
 import { Picker } from "../../shared/Menu";
 import { Modal } from "../../shared/Modal";
-import { animateList } from "../../shared/motion";
+import { animateList, collapse } from "../../shared/motion";
 import { attempt, notify } from "../../shared/toast";
 import { type ApiToken, DEFAULT_TOKEN_DAYS, LIMITS, TOKEN_DAYS } from "../../shared/types";
 import { lang, t } from "../../shared/i18n";
@@ -56,7 +56,7 @@ export function AccountModal({ onClose }: { onClose: () => void }) {
         )}
         <ul className="rows" ref={animateList}>
           {tokens.map((token) => (
-            <li key={token.id}>
+            <li key={token.id} data-row={`token-${token.id}`}>
               <span>
                 {token.name}{" "}
                 <span className="muted">
@@ -66,10 +66,13 @@ export function AccountModal({ onClose }: { onClose: () => void }) {
               <button
                 type="button"
                 className="ghost small"
-                onClick={async () => {
-                  await attempt(t.account.revokeFailed, () => api.deleteToken(token.id));
-                  load();
-                }}
+                onClick={() =>
+                  collapse(`[data-row="token-${token.id}"]`, async () => {
+                    const ok = await attempt(t.account.revokeFailed, () => api.deleteToken(token.id));
+                    await load();
+                    return ok;
+                  })
+                }
               >
                 {t.account.revoke}
               </button>

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { api } from "../../shared/api";
 import { Dialog } from "../../shared/Dialog";
 import { Modal } from "../../shared/Modal";
-import { animateList } from "../../shared/motion";
+import { animateList, collapse } from "../../shared/motion";
 import { attempt, notify } from "../../shared/toast";
 import { LIMITS, type User } from "../../shared/types";
 import { t } from "../../shared/i18n";
@@ -21,7 +21,7 @@ export function UsersModal({ me, onClose }: { me: User; onClose: () => void }) {
     <Modal title={t.users.title} onClose={onClose}>
       <ul className="rows" ref={animateList}>
         {users.map((u) => (
-          <li key={u.id}>
+          <li key={u.id} data-row={`user-${u.id}`}>
             <span>
               {u.name} <span className="muted">@{u.username}{u.is_admin && ` · ${t.users.admin}`}</span>
             </span>
@@ -67,10 +67,13 @@ export function UsersModal({ me, onClose }: { me: User; onClose: () => void }) {
           confirmLabel={t.common.delete}
           danger
           onClose={() => setRemoving(null)}
-          onConfirm={async () => {
-            await attempt(t.users.deleteFailed, () => api.deleteUser(removing.id));
-            load();
-          }}
+          onConfirm={() =>
+            collapse(`[data-row="user-${removing.id}"]`, async () => {
+              const ok = await attempt(t.users.deleteFailed, () => api.deleteUser(removing.id));
+              await load();
+              return ok;
+            })
+          }
         />
       )}
       {resetting && (

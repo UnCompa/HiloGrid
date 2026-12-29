@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { api } from "../../shared/api";
 import { Picker } from "../../shared/Menu";
 import { Modal } from "../../shared/Modal";
-import { animateList } from "../../shared/motion";
+import { animateList, collapse } from "../../shared/motion";
 import { attempt } from "../../shared/toast";
 import { LIMITS, type Member, type Project, type Role, ROLE_KEYS } from "../../shared/types";
 import { t } from "../../shared/i18n";
@@ -24,12 +24,12 @@ export function MembersDialog({ project, onClose }: { project: Project; onClose:
       <p className="muted">{t.members.adminsNote}</p>
       <ul className="rows" ref={animateList}>
         {members.map((m) => (
-          <li key={m.user_id}>
+          <li key={m.user_id} data-row={`member-${m.user_id}`}>
             <span>{m.name} <span className="muted">@{m.username}</span></span>
             {manage ? (
               <span className="inline">
                 <Picker label={t.members.roleOf(m.name)} value={m.role} options={roleOptions} onChange={(role) => change(() => api.setMember(project.id, m.username, role))} />
-                <button type="button" className="ghost small" onClick={() => change(() => api.removeMember(project.id, m.user_id))}>{t.common.remove}</button>
+                <button type="button" className="ghost small" onClick={() => collapse(`[data-row="member-${m.user_id}"]`, () => change(() => api.removeMember(project.id, m.user_id)))}>{t.common.remove}</button>
               </span>
             ) : (
               <span className="muted">{t.role[m.role]}</span>

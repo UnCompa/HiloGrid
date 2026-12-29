@@ -1,5 +1,5 @@
 // Avisos globales: cualquier módulo llama a notify() y <Toasts/> los muestra.
-import { useSyncExternalStore } from "react";
+import { useRef, useSyncExternalStore } from "react";
 import { t } from "./i18n";
 import { animateList } from "./motion";
 
@@ -18,7 +18,9 @@ export function notify(message: string) {
   if (toasts.some((x) => x.message === message)) return;
   const id = ++nextId;
   set([...toasts, { id, message }]);
-  setTimeout(dismiss, 6000, id);
+  // Mientras se lee la pila (puntero o foco encima) nada caduca.
+  const expire = () => (document.querySelector(".toasts:is(:hover, :focus-within)") ? setTimeout(expire, 1000) : dismiss(id));
+  setTimeout(expire, 6000);
 }
 
 /** Ejecuta una acción de red; si falla avisa y devuelve false. */
@@ -41,10 +43,20 @@ const subscribe = (l: () => void) => {
 
 export function Toasts() {
   const list = useSyncExternalStore(subscribe, () => toasts);
+  // En táctil, el primer toque despliega la pila; el siguiente cierra.
+  const expandOnly = useRef(false);
   return (
     <div className="toasts" role="alert" ref={animateList}>
       {list.map((x) => (
-        <button type="button" key={x.id} className="toast" onClick={() => dismiss(x.id)} title={t.common.closeToast}>
+        <button type="button" key={x.id} className="toast" onPointerDown={(e) => {
+            expandOnly.current = e.pointerType === "touch" && list.length > 1 && !e.currentTarget.parentElement!.matches(":focus-within");
+          }}
+          onClick={(e) => {
+            if (!expandOnly.current) return dismiss(x.id);
+            expandOnly.current = false;
+            e.currentTarget.focus();
+          }}
+          title={t.common.closeToast}>
           {x.message}
         </button>
       ))}
