@@ -1,0 +1,64 @@
+/* Tokens de DESIGN.md sobre las escalas de Radix: claras en :root y oscuras con <html class="dark"> (public/theme.js). */
+@import "@radix-ui/colors/slate.css";
+@import "@radix-ui/colors/slate-dark.css";
+@import "@radix-ui/colors/iris.css";
+@import "@radix-ui/colors/iris-dark.css";
+@import "@radix-ui/colors/red.css";
+@import "@radix-ui/colors/red-dark.css";
+@import "@radix-ui/colors/amber.css";
+@import "@radix-ui/colors/amber-dark.css";
+@import "@radix-ui/colors/green.css";
+@import "@radix-ui/colors/green-dark.css";
+
+:root {
+  color-scheme: light;
+
+  --bg-0: var(--slate-2);
+  --bg-1: var(--slate-1);
+  --bg-2: white;
+  --bg-3: var(--slate-3);
+
+  --line: var(--slate-5);
+  --line-strong: var(--slate-7);
+
+  --text-0: var(--slate-12);
+  --text-1: var(--slate-11);
+  --text-2: #696d77; /* slate 10 no llega a 4,5:1 */
+
+  --accent: var(--iris-9);
+  --accent-text: var(--iris-11);
+  --accent-soft: var(--iris-3);
+  --accent-line: var(--iris-8);
+  --on-accent: white;
+
+  --danger: var(--red-11);
+  --danger-soft: var(--red-3);
+  --danger-line: var(--red-7);
+
+  --status-todo: var(--slate-9);
+  --status-doing: var(--amber-11);
+  --status-review: var(--iris-11);
+  --status-done: var(--green-11);
+
+  --radius: 10px;
+  --radius-sm: 6px;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --shadow: 0 16px 48px rgb(0 0 0 / 0.14);
+  --backdrop: rgb(0 0 0 / 0.35);
+  --tour-overlay: 0.45; /* opacidad del negro que rodea al paso del recorrido */
+  --font: "Geist Variable", ui-sans-serif, system-ui, sans-serif;
+  --mono: "Geist Mono Variable", ui-monospace, monospace;
+  --drawer-w: min(500px, 100vw);
+}
+
+.dark {
+  color-scheme: dark;
+
+  --bg-0: var(--slate-1);
+  --bg-1: var(--slate-2);
+  --bg-2: var(--slate-2);
+  --text-2: #8b9099;
+  --shadow: 0 16px 48px rgb(0 0 0 / 0.45);
+  --backdrop: rgb(0 0 0 / 0.6);
+  --tour-overlay: 0.7;
+}

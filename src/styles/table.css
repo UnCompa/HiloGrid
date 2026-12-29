@@ -1,0 +1,21 @@
+/* ---------- Tabla ---------- */
+.table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: var(--radius); background: var(--bg-1); }
+.table { width: 100%; border-collapse: collapse; }
+.table th { text-align: left; font-weight: 500; font-size: 12px; color: var(--text-2); border-bottom: 1px solid var(--line); padding: 0; white-space: nowrap; }
+.table th button { display: inline-flex; align-items: center; gap: 4px; padding: 8px 12px; color: inherit; text-transform: inherit; letter-spacing: inherit; }
+.table th button:hover { color: var(--text-0); }
+.table th .sort { width: 10px; height: 10px; }
+.table th .sort.desc { transform: rotate(180deg); }
+.table td { padding: 7px 12px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.table tr:last-child td { border-bottom: 0; }
+.table tbody tr { cursor: pointer; outline: none; transition: opacity .12s; }
+.table tbody tr:hover { background: var(--bg-2); }
+.table tr.focused { background: var(--bg-2); box-shadow: inset 2px 0 0 var(--text-1); }
+.table tr.open { background: var(--accent-soft); box-shadow: inset 2px 0 0 var(--accent); }
+.table tr.rel-up, .table tr.rel-down { box-shadow: inset 2px 0 0 var(--accent-line); }
+.table tr.rel-dim { opacity: .35; }
+.table .t-title { font-weight: 500; white-space: normal; min-width: 220px; }
+.table .num { text-align: right; }
+.table th.num button { justify-content: flex-end; }
+.signals { display: inline-flex; gap: 6px; }
+.status { display: inline-flex; align-items: center; gap: 8px; color: var(--text-1); }

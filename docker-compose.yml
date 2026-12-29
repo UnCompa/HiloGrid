@@ -1,0 +1,37 @@
+services:
+  hilogrid:
+    build: .
+    image: hilogrid:latest
+    container_name: hilogrid
+    restart: unless-stopped
+    ports:
+      - "${HILOGRID_PORT:-3000}:3000"
+    environment:
+      # Vacía = SQLite en /data. Para Postgres: ver docs/despliegue.md#postgresql
+      DATABASE_URL: ${DATABASE_URL:-}
+    volumes:
+      - hilogrid-data:/data
+    depends_on:
+      postgres:
+        condition: service_healthy
+        required: false # solo con `--profile postgres`
+
+  postgres:
+    profiles: [postgres]
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: hilogrid
+      POSTGRES_DB: hilogrid
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-}
+    volumes:
+      - hilogrid-pg:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "hilogrid"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+volumes:
+  hilogrid-data:
+  hilogrid-pg:

@@ -1,0 +1,24 @@
+/* ---------- Acceso, cuenta y permisos ---------- */
+.auth { display: grid; place-items: center; min-height: 100vh; padding: 16px; }
+.auth-prefs { position: fixed; top: 12px; right: 12px; display: flex; gap: 8px; }
+.auth-card { width: min(340px, 100%); display: flex; flex-direction: column; gap: 12px; background: var(--bg-1); border: 1px solid var(--line); border-radius: var(--radius); padding: 24px; }
+.auth-card h1 { margin: 0; font-size: 18px; font-weight: 600; }
+.auth-card label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--text-1); }
+.auth-card small { color: var(--text-2); }
+.auth-card .primary { justify-content: center; }
+.user-menu { display: flex; flex-direction: column; gap: 8px; }
+.user-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.dialog.wide { width: min(480px, calc(100vw - 32px)); max-height: 85vh; }
+.modal-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+.stack { display: flex; flex-direction: column; gap: 8px; margin-top: 16px; }
+.stack h4 { margin: 0; font-size: 13px; }
+.stack p { margin: 0; }
+.inline { display: flex; align-items: center; gap: 6px; }
+.rows { list-style: none; margin: 12px 0; padding: 0; }
+.rows li { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--line); }
+.check { display: flex; align-items: center; gap: 6px; font-size: 13px; }
+.check input { width: auto; }
+.secret { border: 1px solid var(--accent-line); background: var(--accent-soft); border-radius: var(--radius-sm); padding: 8px 10px; }
+.secret code, .stack code { overflow-wrap: anywhere; font-family: var(--mono); font-size: 12px; user-select: all; }
+.task-fields { display: contents; }
+.read-only { margin: 0; padding: 14px 16px; border-top: 1px solid var(--line); color: var(--text-2); font-size: 12px; }
