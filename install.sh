@@ -50,6 +50,9 @@ say "Runtime: $RUNTIME"
 
 if [ -d "$INSTALL_DIR/.git" ]; then
   say "Actualizando $INSTALL_DIR"
+  # Versiones antiguas del instalador dejaban un package-lock.json sin versionar que bloquea el pull.
+  git -C "$INSTALL_DIR" ls-files --error-unmatch package-lock.json >/dev/null 2>&1 ||
+    rm -f "$INSTALL_DIR/package-lock.json"
   git -C "$INSTALL_DIR" pull --ff-only origin "$BRANCH" ||
     die "no se pudo actualizar (¿hay cambios locales en $INSTALL_DIR?)."
 elif [ -e "$INSTALL_DIR" ] && [ -n "$(ls -A "$INSTALL_DIR" 2>/dev/null)" ]; then
@@ -61,11 +64,11 @@ fi
 
 cd "$INSTALL_DIR"
 if [ "$RUNTIME" = bun ]; then
-  say "Instalando dependencias"; bun install
+  say "Instalando dependencias"; bun install --frozen-lockfile
   say "Compilando el frontend"; bun run build
   START="bun run start:bun"
 else
-  say "Instalando dependencias"; npm install
+  say "Instalando dependencias"; npm ci
   say "Compilando el frontend"; npm run build
   START="npm run start:node"
 fi

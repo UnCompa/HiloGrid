@@ -44,7 +44,7 @@ Requisitos: [Node.js](https://nodejs.org) 22.16 o superior (usa el SQLite integr
 ```bash
 git clone https://github.com/UnCompa/HiloGrid.git
 cd HiloGrid
-npm install && npm run dev:node     # o: bun install && bun run dev:bun
+npm ci && npm run dev:node          # o: bun install && bun run dev:bun
 ```
 
 Abre <http://localhost:3000>. La primera vez se crean dos proyectos de ejemplo en español, con hilos que incluyen decisiones, bloqueos, siguientes pasos y tareas dependientes.
@@ -52,6 +52,16 @@ Abre <http://localhost:3000>. La primera vez se crean dos proyectos de ejemplo e
 Producción: `npm run build && npm run start:node` (o `bun run build && bun run start:bun`).
 
 Más detalle (servicio systemd/OpenRC, proxy inverso, copias de seguridad, ARM y dispositivos con pocos recursos, solución de problemas): **[docs/despliegue.md](docs/despliegue.md)**.
+
+### Dependencias
+
+Se gestionan con Bun, pero hay dos lockfiles versionados: `bun.lock` y `package-lock.json` (Docker, el instalador y el CI con Node usan `npm ci`, porque Bun no existe en ARM de 32 bits). Tras cambiar dependencias, o al resolver un conflicto de fusión en los lockfiles, regenera ambos y súbelos juntos:
+
+```bash
+npx -y npm@10 install --package-lock-only --ignore-scripts && rm bun.lock && bun pm migrate
+```
+
+`bun.lock` se deriva de `package-lock.json`, así que las versiones coinciden. Se usa npm 10, el de la imagen `node:22-alpine`.
 
 ### Scripts
 
