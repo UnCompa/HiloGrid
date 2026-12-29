@@ -1,7 +1,8 @@
 import { IconLink, IconThread } from "../../shared/icons";
 import { cx } from "../../shared/lib";
-import { Assignee, PriorityTag, Signals } from "../../shared/parts";
+import { Assignee, DoneCheck, PriorityTag, Signals } from "../../shared/parts";
 import type { Task } from "../../shared/types";
+import { type GestureHandlers, gestureActive, startGesture } from "./gesture";
 import type { Rel } from "./logic";
 import { t } from "../../shared/i18n";
 
@@ -13,17 +14,20 @@ type Props = {
   open: boolean;
   onOpen: (id: number) => void;
   onHover: (id: number | null) => void;
+  gestures: GestureHandlers;
 };
 
-export function TaskCard({ task, rel, focused, canEdit, open, onOpen, onHover }: Props) {
+export function TaskCard({ task, rel, focused, canEdit, open, onOpen, onHover, gestures }: Props) {
   return (
-    // biome-ignore lint/a11y/useSemanticElements: arrastrar un <button> no funciona en todos los navegadores
+    // biome-ignore lint/a11y/useSemanticElements: el contenido es de bloque y no cabe en un <button>
     <div
       data-task-id={task.id}
       data-tour="card"
       role="button"
       tabIndex={0}
-      draggable={canEdit}
+      data-gesture={canEdit || undefined}
+      data-done-label={t.board.swipeDone}
+      data-trash-label={t.board.swipeTrash}
       className={cx("card", task.status === "done" && "is-done", rel && `rel-${rel}`, focused && "focused", open && "open")}
       onClick={() => onOpen(task.id)}
       onKeyDown={(e) => {
@@ -32,11 +36,13 @@ export function TaskCard({ task, rel, focused, canEdit, open, onOpen, onHover }:
         e.stopPropagation();
         onOpen(task.id);
       }}
-      onDragStart={(e) => e.dataTransfer.setData("text/plain", String(task.id))}
+      onPointerDown={canEdit ? (e) => startGesture(e, task, gestures) : undefined}
+      onContextMenu={(e) => gestureActive() && e.preventDefault()}
       onMouseEnter={() => onHover(task.id)}
       onMouseLeave={() => onHover(null)}
     >
       <div className="card-meta">
+        {task.status === "done" && <DoneCheck id={task.id} />}
         <PriorityTag priority={task.priority} />
         <Signals task={task} />
         {rel === "up" && <span className="rel-badge">{t.board.prerequisite}</span>}

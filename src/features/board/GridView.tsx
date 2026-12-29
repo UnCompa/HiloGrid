@@ -1,7 +1,8 @@
 import { useState } from "react";
-import { cx } from "../../shared/lib";
+import { Dialog } from "../../shared/Dialog";
 import { animateList } from "../../shared/motion";
 import { STATUSES, type Status, type Task } from "../../shared/types";
+import { blockScroll } from "./gesture";
 import type { Rel } from "./logic";
 import { TaskCard } from "./TaskCard";
 import { t } from "../../shared/i18n";
@@ -15,34 +16,19 @@ type Props = {
   onOpen: (id: number) => void;
   onHover: (id: number | null) => void;
   onMove: (id: number, status: Status) => void;
+  onRemove: (id: number) => void;
 };
 
-export function GridView({ tasks, focusId, canEdit, openId, relOf, onOpen, onHover, onMove }: Props) {
-  const [over, setOver] = useState<Status | null>(null);
+export function GridView({ tasks, focusId, canEdit, openId, relOf, onOpen, onHover, onMove, onRemove }: Props) {
+  const [trashing, setTrashing] = useState<Task | null>(null);
+  const gestures = { onMove, onTrash: setTrashing };
 
   return (
-    <div className="board" data-tour="board">
+    <div className="board" data-tour="board" ref={blockScroll}>
       {STATUSES.map((col) => {
         const items = tasks.filter((task) => task.status === col.key);
         return (
-          // biome-ignore lint/a11y/noStaticElementInteractions: zona de soltar; desde teclado el estado se cambia en el panel
-          <section
-            key={col.key}
-            className={cx("column", over === col.key && "over")}
-            onDragOver={(e) => {
-              e.preventDefault();
-              setOver(col.key);
-            }}
-            onDragLeave={(e) => {
-              if (!e.currentTarget.contains(e.relatedTarget as Node)) setOver(null);
-            }}
-            onDrop={(e) => {
-              setOver(null);
-              const id = Number(e.dataTransfer.getData("text/plain"));
-              const task = tasks.find((x) => x.id === id);
-              if (task && task.status !== col.key) onMove(id, col.key);
-            }}
-          >
+          <section key={col.key} className="column" data-status={col.key}>
             <h3>
               <span className={`dot dot-${col.key}`} />
               {t.status[col.key]}
@@ -59,6 +45,7 @@ export function GridView({ tasks, focusId, canEdit, openId, relOf, onOpen, onHov
                   open={openId === task.id}
                   onOpen={onOpen}
                   onHover={onHover}
+                  gestures={gestures}
                 />
               ))}
               {!items.length && <div className="column-empty">{t.board.noTasks}</div>}
@@ -66,6 +53,9 @@ export function GridView({ tasks, focusId, canEdit, openId, relOf, onOpen, onHov
           </section>
         );
       })}
+      {trashing && (
+        <Dialog title={t.thread.trashTitle(trashing.title)} confirmLabel={t.project.toTrash} danger onClose={() => setTrashing(null)} onConfirm={() => onRemove(trashing.id)} />
+      )}
     </div>
   );
 }

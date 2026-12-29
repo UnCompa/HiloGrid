@@ -25,7 +25,7 @@ export function Sidebar({ menu, overviewLink, projects, activeId, onSelect, onCr
         <div className="side-label">{t.project.projects}</div>
         <ul ref={animateList}>
           {projects.map((p) => (
-            <li key={p.id}>
+            <li key={p.id} data-project-id={p.id}>
               <button type="button" className={cx("project", p.id === activeId && "active")} aria-current={p.id === activeId} onClick={() => onSelect(p.id)}>
                 <span className="name">{p.name}</span>
                 <span className="count">{p.done}/{p.total}</span>

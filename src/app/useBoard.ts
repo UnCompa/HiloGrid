@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "../shared/api";
+import { collapse } from "../shared/motion";
+import { markDone } from "../shared/parts";
 import { attempt } from "../shared/toast";
 import type { Project, Status, Task, TaskPatch } from "../shared/types";
 import { t } from "../shared/i18n";
@@ -80,9 +82,12 @@ export function useBoard() {
       await loadProjects();
     },
     async deleteProject(id: number) {
-      const ok = await attempt(t.project.deleteFailed, () => api.deleteProject(id));
-      if (ok && activeRef.current === id) setActiveId(null);
-      await loadProjects();
+      await collapse(`[data-project-id="${id}"]`, async () => {
+        const ok = await attempt(t.project.deleteFailed, () => api.deleteProject(id));
+        if (ok && activeRef.current === id) setActiveId(null);
+        await loadProjects();
+        return ok;
+      });
     },
 
     async createTask(title: string, status: Status = "todo") {
@@ -96,13 +101,17 @@ export function useBoard() {
       return created as Task | null;
     },
     async updateTask(id: number, patch: TaskPatch) {
+      if (patch.status === "done") markDone(id);
       setTasks((ts) => ts.map((t) => (t.id === id ? { ...t, ...patch } : t))); // optimista
       await attempt(t.board.saveFailed, () => api.updateTask(id, patch));
       await refresh(); // si falló, esto deshace el cambio optimista
     },
     async removeTask(id: number) {
-      await attempt(t.board.deleteFailed, () => api.deleteTask(id));
-      await refresh();
+      await collapse(`[data-task-id="${id}"]`, async () => {
+        const ok = await attempt(t.board.deleteFailed, () => api.deleteTask(id));
+        await refresh();
+        return ok;
+      });
     },
   };
 }

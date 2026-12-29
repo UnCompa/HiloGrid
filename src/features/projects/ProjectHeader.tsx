@@ -1,4 +1,5 @@
 import { type ReactNode, useState } from "react";
+import { Decode } from "../../shared/Decode";
 import { Dialog } from "../../shared/Dialog";
 import { IconEdit, IconMembers, IconMore, IconTrash } from "../../shared/icons";
 import { Logo } from "../../shared/Logo";
@@ -28,7 +29,7 @@ export function ProjectHeader({ project, menu, projects, onSelect, onRename, onD
         <div className="mobile-only project-select">
           <Picker label={t.project.project} value={String(project.id)} onChange={(id) => onSelect(Number(id))} options={projects.map((p) => ({ value: String(p.id), label: p.name }))} />
         </div>
-        <h2 className="desktop-only">{project.name}</h2>
+        <h2 className="desktop-only"><Decode key={project.id} text={project.name} /></h2>
         <span className="progress-text">{t.project.completed(project.done, project.total)}</span>
         <span className="spacer" />
         <Menu

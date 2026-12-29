@@ -155,6 +155,8 @@ export const es = {
     quickPlaceholder: "Título de la nueva tarea — Enter para crear, Esc para cancelar",
     quickLabel: "Título de la nueva tarea",
     noTasks: "Sin tareas",
+    swipeDone: "Completar",
+    swipeTrash: "A la papelera",
     noResults: "Sin resultados",
     columns: { title: "Tarea", status: "Estado", priority: "Prioridad", assignee: "Responsable", signals: "Señales", deps: "Deps", activity: "Hilo" },
     prerequisite: "Prerrequisito",

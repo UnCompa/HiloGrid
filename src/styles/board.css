@@ -28,7 +28,7 @@
 /* ---------- Grid ---------- */
 .board { display: grid; grid-template-columns: repeat(4, minmax(240px, 1fr)); gap: 14px; align-items: start; overflow-x: auto; padding-bottom: 8px; }
 .column { border: 1px solid transparent; border-radius: var(--radius); padding: 4px; min-height: 160px; }
-.column.over { border-color: var(--accent-line); background: var(--accent-soft); }
+.column[data-over] { border-color: var(--accent-line); background: var(--accent-soft); }
 .column h3 { display: flex; align-items: center; gap: 8px; margin: 2px 4px 10px; font-size: 13px; font-weight: 500; color: var(--text-0); }
 .column .count { color: var(--text-2); font: 11.5px var(--mono); }
 .column-body { display: flex; flex-direction: column; gap: 8px; }

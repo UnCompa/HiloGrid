@@ -3,6 +3,7 @@ import { Dialog } from "../../shared/Dialog";
 import { IconClose, IconMore, IconTrash } from "../../shared/icons";
 import { cx } from "../../shared/lib";
 import { Menu } from "../../shared/Menu";
+import { DoneCheck } from "../../shared/parts";
 import { animateList } from "../../shared/motion";
 import { type Tag, TAG_KEYS, type Task, type TaskPatch } from "../../shared/types";
 import { Composer } from "./Composer";
@@ -47,6 +48,7 @@ export function TaskThreadDrawer({ task, canEdit, tasks, assignees, onClose, onU
       <header className="drawer-head">
         <div className="drawer-top">
           <span className="drawer-id">{t.thread.id(task.id)}</span>
+          {task.status === "done" && <DoneCheck key={task.id} id={task.id} />}
           {canEdit && (
             <Menu className="icon-btn" label={t.thread.actions} trigger={<IconMore />} items={[{ label: t.thread.delete, icon: <IconTrash />, danger: true, onSelect: () => setDeleting(true) }]} />
           )}

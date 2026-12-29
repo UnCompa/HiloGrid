@@ -190,6 +190,7 @@ export function App({ user }: { user: User }) {
                 onOpen={open}
                 onHover={setHoverId}
                 onMove={(id, status) => board.updateTask(id, { status })}
+                onRemove={board.removeTask}
               />
             ) : (
               <TableView rows={rows} sort={sort} onSort={onSort} focusId={focusId} openId={openId} relOf={relOf} onOpen={open} onHover={setHoverId} />

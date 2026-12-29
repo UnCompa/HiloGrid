@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { IconBlock, IconDecision, IconNext } from "./icons";
 import { cx, initials } from "./lib";
 import type { Priority, Tag, Task } from "./types";
@@ -40,3 +41,16 @@ export function Signals({ task }: { task: Task }) {
 }
 
 export const TAG_ICON: Record<Tag, typeof IconBlock> = { decision: IconDecision, blocker: IconBlock, next: IconNext };
+
+// Tareas completadas hace un instante en esta pestaña: solo esas dibujan la marca.
+const justDone = new Map<number, number>();
+export const markDone = (id: number) => void justDone.set(id, Date.now());
+
+export function DoneCheck({ id }: { id: number }) {
+  const [draw] = useState(() => Date.now() - (justDone.get(id) ?? 0) < 2000);
+  return (
+    <svg className={cx("done-check", draw && "draw")} viewBox="0 0 16 16" aria-hidden="true">
+      <path pathLength={1} d="M3 8.5l3.2 3L13 4.5" />
+    </svg>
+  );
+}

@@ -1,7 +1,7 @@
 import { IconArrow, IconLink, IconThread } from "../../shared/icons";
 import { cx } from "../../shared/lib";
 import { animateList } from "../../shared/motion";
-import { Assignee, PriorityTag, Signals } from "../../shared/parts";
+import { Assignee, DoneCheck, PriorityTag, Signals } from "../../shared/parts";
 import type { Task } from "../../shared/types";
 import type { Rel, Sort, SortKey } from "./logic";
 import { t } from "../../shared/i18n";
@@ -63,7 +63,7 @@ export function TableView({ rows, sort, onSort, focusId, openId, relOf, onOpen, 
               >
                 <td className="t-title">{task.title}</td>
                 <td>
-                  <span className="status"><span className={`dot dot-${task.status}`} />{t.status[task.status]}</span>
+                  <span className="status">{task.status === "done" ? <DoneCheck id={task.id} /> : <span className={`dot dot-${task.status}`} />}{t.status[task.status]}</span>
                 </td>
                 <td><PriorityTag priority={task.priority} /></td>
                 <td><Assignee name={task.assignee} showName /></td>

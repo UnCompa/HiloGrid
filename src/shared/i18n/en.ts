@@ -205,6 +205,8 @@ export const en: Dict = {
     quickPlaceholder: "New task title — Enter to create, Esc to cancel",
     quickLabel: "New task title",
     noTasks: "No tasks",
+    swipeDone: "Complete",
+    swipeTrash: "Move to trash",
     noResults: "No results",
     columns: { title: "Task", status: "Status", priority: "Priority", assignee: "Assignee", signals: "Signals", deps: "Deps", activity: "Thread" },
     prerequisite: "Prerequisite",
