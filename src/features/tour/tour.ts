@@ -32,7 +32,8 @@ export async function startTour(userId: number) {
     prevBtnText: "Atrás",
     doneBtnText: "Entendido",
     popoverClass: "tour",
-    overlayColor: "#000",
+    overlayColor: "black",
+    overlayOpacity: Number(getComputedStyle(document.documentElement).getPropertyValue("--tour-overlay")),
     animate: !window.matchMedia("(prefers-reduced-motion: reduce)").matches,
     onPopoverRender: (popover) => {
       const skip = document.createElement("button");
