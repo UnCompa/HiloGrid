@@ -198,6 +198,14 @@ export const en: Dict = {
     loadFailed: "Couldn't load the overview",
   },
   mine: { title: "My tasks", empty: "Nothing is assigned to you.", loadFailed: "Couldn't load your tasks" },
+  palette: {
+    open: "Search or run",
+    placeholder: "Search a task, a project or an action…",
+    results: "Results",
+    actions: "Actions",
+    newTask: "New task",
+    count: (n: number) => plural(n, "result", "results"),
+  },
   shortcuts: { move: "move", open: "open", new: "new", close: "close" },
 
   board: {

@@ -106,6 +106,7 @@ Capas de superficie y bordes de 1 px. La única sombra es la del panel y los di�
 - **Hilo:** línea vertical continua. Los cambios son una línea discreta; las notas, una tarjeta con la etiqueta.
 - **Desplegables:** `Menu` para acciones y `Picker` para elegir un valor (`src/shared/Menu.tsx`). No se usa `<select>`.
 - **Acciones:** una primaria visible; las secundarias y destructivas, dentro de un menú.
+- **Paleta de comandos:** `Ctrl K` / `⌘ K`, o su botón. Combobox sobre un `<dialog>`: acciones según el rol, proyectos y tareas de todos los proyectos visibles.
 - **Resumen:** cifras, barra apilada por estado (siempre con su leyenda) y tres listas que llevan a la tarea. Las cifras ruedan (`Odometer`) y los miembros van apilados y se abren al pasar el cursor o enfocar (`AvatarFan`).
 - **Recorrido:** `driver.js`, una vez por usuario, omitible y repetible desde el menú.
 - **Iconos:** Iconsax, variante lineal, 14 px. Se importan solo desde `src/shared/icons.tsx`.

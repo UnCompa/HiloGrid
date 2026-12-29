@@ -67,3 +67,14 @@ export async function getOverview(db: Db, user: User): Promise<Overview> {
     activity: await list(),
   };
 }
+
+/** Lo mínimo de cada tarea visible (fuera de la papelera) para el buscador de la paleta. */
+// shortcut: devuelve todas y filtra el cliente; con miles de tareas, filtrar aquí.
+export async function listTaskRefs(db: Db, user: User) {
+  const ids = (await listProjects(db, user)).map((p) => p.id);
+  return db
+    .select({ id: tasks.id, project_id: tasks.project_id, title: tasks.title, status: tasks.status })
+    .from(tasks)
+    .where(and(inArray(tasks.project_id, ids), isNull(tasks.deleted_at)))
+    .orderBy(desc(tasks.id));
+}

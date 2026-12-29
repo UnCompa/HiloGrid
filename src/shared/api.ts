@@ -43,6 +43,7 @@ export const api = {
 
   projects: () => req<Project[]>("/api/projects"),
   overview: () => req<Overview>("/api/overview"),
+  searchTasks: () => req<Pick<Task, "id" | "project_id" | "title" | "status">[]>("/api/overview/tasks"),
   createProject: (name: string) => req<Project>("/api/projects", "POST", { name }),
   renameProject: (id: number, name: string) => req(`/api/projects/${id}`, "PATCH", { name }),
   deleteProject: (id: number) => req(`/api/projects/${id}`, "DELETE"),

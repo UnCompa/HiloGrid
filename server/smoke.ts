@@ -294,12 +294,15 @@ if (!serverUrl) {
   assert.deepEqual([o.blockersTotal, o.nextTotal], [base.blockersTotal + 1, base.nextTotal + 1]);
   assert.equal(o.activity[0].body, "ya hecho");
   assert.equal(o.activity[0].task_title, "dos");
+  const refs = async (who = call) => (await who("GET", "/api/overview/tasks")).json.filter((x: any) => x.project_id === pid).map((x: any) => x.title);
+  assert.deepEqual(await refs(), ["dos", "uno"]);
 
   // Solo lo que el usuario puede ver
   const ana = { username: "ana", name: "Ana", password: "secreto123" };
   const { id: anaId } = (await call("POST", "/api/users", ana)).json;
   const asAna = client();
   await asAna("POST", "/api/auth/login", ana);
+  assert.deepEqual((await asAna("GET", "/api/overview/tasks")).json, [], "no busca en proyectos ajenos");
   assert.deepEqual(await overview(asAna), { projects: [], blockers: [], blockersTotal: 0, next: [], nextTotal: 0, activity: [] });
   await call("PUT", `/api/projects/${pid}/members`, { username: "ana", role: "viewer" });
   o = await overview(asAna);
@@ -310,10 +313,13 @@ if (!serverUrl) {
   // Ni la papelera ni los bloqueos resueltos
   await call("PATCH", `/api/entries/${block.id}`, { resolved: true });
   assert.equal((await overview(asAna)).blockersTotal, 0);
+  assert.deepEqual(await refs(asAna), ["dos", "uno"], "un lector también busca");
   await call("DELETE", `/api/tasks/${one}`);
+  assert.deepEqual(await refs(asAna), ["dos"], "sin la papelera");
   o = await overview(asAna);
   assert.deepEqual([mine(o).status.todo, o.nextTotal, o.activity.some((i: any) => i.task_id === one)], [0, 0, false]);
   await call("DELETE", `/api/projects/${pid}`);
+  assert.deepEqual(await refs(), [], "ni proyectos en la papelera");
   assert.deepEqual((await overview(asAna)).projects, []);
   assert.equal(mine(await overview()), undefined);
   await call("DELETE", `/api/trash/projects/${pid}`);

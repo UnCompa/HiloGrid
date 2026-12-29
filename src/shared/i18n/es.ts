@@ -143,6 +143,14 @@ export const es = {
     loadFailed: "No se cargó el resumen",
   },
   mine: { title: "Mis tareas", empty: "No tienes tareas asignadas.", loadFailed: "No se cargaron tus tareas" },
+  palette: {
+    open: "Buscar o ejecutar",
+    placeholder: "Busca una tarea, un proyecto o una acción…",
+    results: "Resultados",
+    actions: "Acciones",
+    newTask: "Nueva tarea",
+    count: (n: number) => plural(n, "resultado", "resultados"),
+  },
   shortcuts: { move: "mover", open: "abrir", new: "nueva", close: "cerrar" },
 
   board: {
