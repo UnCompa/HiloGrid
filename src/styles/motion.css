@@ -21,3 +21,14 @@
 .card:active { transform: scale(.98); }
 .chip, .badge, .tagchip { animation: pop .18s var(--ease-out); }
 .dot { transition: background-color .2s, border-color .2s; }
+
+/* Cambio de tema: el nuevo se revela en círculo desde el control pulsado (shared/theme.ts) */
+:root[data-theme-switch]::view-transition-old(root) { animation: none; }
+:root[data-theme-switch]::view-transition-new(root) { animation: reveal .45s ease-in-out; mix-blend-mode: normal; }
+@keyframes reveal {
+  from { clip-path: circle(0 at var(--reveal-x) var(--reveal-y)); }
+  to { clip-path: circle(var(--reveal-r) at var(--reveal-x) var(--reveal-y)); }
+}
+/* La captura nueva debe salir ya con sus colores finales */
+/* biome-ignore lint/complexity/noImportantStyles: debe ganar a las transiciones de cada control */
+:root[data-theme-switch] * { transition: none !important; }

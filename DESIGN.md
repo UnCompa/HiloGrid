@@ -1,7 +1,7 @@
 ---
 version: alpha
 name: HiloGrid
-description: Tablero denso y oscuro donde el hilo de cada tarea es el protagonista.
+description: Tablero denso, claro u oscuro, donde el hilo de cada tarea es el protagonista.
 colors:
   canvas: "#111113"
   surface: "#18191b"
@@ -17,6 +17,21 @@ colors:
   danger: "#ff9592"
   warning: "#ffca16"
   success: "#3dd68c"
+colors-light:
+  canvas: "#f9f9fb"
+  surface: "#fcfcfd"
+  raised: "#f0f0f3"
+  line: "#e0e1e6"
+  line-strong: "#cdced6"
+  ink: "#1c2024"
+  ink-muted: "#60646c"
+  ink-subtle: "#696d77"
+  primary: "#5b5bd6"
+  on-primary: "#ffffff"
+  primary-text: "#5753c6"
+  danger: "#ce2c31"
+  warning: "#ab6400"
+  success: "#218358"
 typography:
   title:
     fontFamily: Geist Variable
@@ -48,7 +63,7 @@ Referencias: [Radix Colors](https://www.radix-ui.com/colors/docs/palette-composi
 
 ## Colors
 
-Los valores salen de las escalas oscuras de `@radix-ui/colors` (slate, iris, red, amber, green); `src/styles/tokens.css` les da nombre. Cada paso tiene un uso: 1–2 fondos, 3–5 superficies y estados, 6–8 bordes, 9–10 rellenos, 11–12 texto. `ink-subtle` es la única excepción: slate 10 no llega a 4,5:1 sobre las tarjetas.
+Los valores salen de las escalas clara y oscura de `@radix-ui/colors` (slate, iris, red, amber, green); `src/styles/tokens.css` les da nombre. En claro, las tarjetas y los campos son blancos sobre un lienzo gris muy suave. Cada paso tiene un uso: 1–2 fondos, 3–5 superficies y estados, 6–8 bordes, 9–10 rellenos, 11–12 texto. `ink-subtle` es la única excepción: slate 10 no llega a 4,5:1 sobre las tarjetas.
 
 El color tiene significado y no decora:
 
@@ -58,6 +73,10 @@ El color tiene significado y no decora:
 | Ámbar | «En progreso» |
 | Verde | «Completado» |
 | Rojo | Bloqueo, error o acción destructiva |
+
+### Tema
+
+Claro, Oscuro o Sistema (predeterminado), desde el menú de usuario y la pantalla de acceso; se recuerda en `localStorage` (`hg.theme`). `public/theme.js` pone la clase `dark`, `color-scheme` y `theme-color` antes del primer pintado, sin script inline, y en Sistema sigue al SO. Al cambiar, el tema nuevo se revela en círculo desde la opción pulsada (View Transitions); sin soporte o con `prefers-reduced-motion` el cambio es instantáneo.
 
 ## Typography
 

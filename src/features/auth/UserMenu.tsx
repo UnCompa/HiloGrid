@@ -3,6 +3,7 @@ import { api, UNAUTHORIZED } from "../../shared/api";
 import { IconAccount, IconHelp, IconLogout, IconMembers, IconMore, IconTrash } from "../../shared/icons";
 import { Menu } from "../../shared/Menu";
 import { Assignee } from "../../shared/parts";
+import { useThemeChoice } from "../../shared/themeOptions";
 import { attempt } from "../../shared/toast";
 import type { User } from "../../shared/types";
 import { TrashModal } from "../trash/TrashModal";
@@ -12,6 +13,7 @@ import { UsersModal } from "./UsersModal";
 export function UserMenu({ user, onTour }: { user: User; onTour: () => void }) {
   const [open, setOpen] = useState<"account" | "users" | "trash" | null>(null);
   const close = () => setOpen(null);
+  const theme = useThemeChoice();
 
   async function logout() {
     // El mismo evento que una sesión caducada: Root vuelve a la pantalla de acceso.
@@ -24,6 +26,7 @@ export function UserMenu({ user, onTour }: { user: User; onTour: () => void }) {
         className="user-trigger"
         align="start"
         label="Menú de usuario"
+        choice={theme}
         trigger={
           <>
             <Assignee name={user.name} showName />

@@ -1,12 +1,15 @@
 import { type FormEvent, useState } from "react";
 import { api } from "../../shared/api";
 import { Logo } from "../../shared/Logo";
+import { Picker } from "../../shared/Menu";
+import { useThemeChoice } from "../../shared/themeOptions";
 import { attempt } from "../../shared/toast";
 import { LIMITS } from "../../shared/types";
 
 /** Inicio de sesión y, la primera vez, alta del administrador. */
 export function AuthScreen({ setup, onDone }: { setup: boolean; onDone: () => void }) {
   const [busy, setBusy] = useState(false);
+  const theme = useThemeChoice();
 
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -21,6 +24,7 @@ export function AuthScreen({ setup, onDone }: { setup: boolean; onDone: () => vo
 
   return (
     <main className="auth">
+      <Picker {...theme} className="auth-theme" />
       <form className="auth-card" onSubmit={submit}>
         <Logo />
         <h1>{setup ? "Crea el administrador" : "Inicia sesión"}</h1>

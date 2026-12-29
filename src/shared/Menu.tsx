@@ -14,12 +14,14 @@ type MenuProps = {
   label?: string;
   disabled?: boolean;
   align?: "start" | "end";
+  /** Sección final de elegir un valor. */
+  choice?: ChoiceProps<any>;
 };
 
 const content = { className: "menu", sideOffset: 6, collisionPadding: 8 };
 
 /** Menú de acciones. */
-export function Menu({ trigger, items, className = "ghost small", label, disabled, align = "end" }: MenuProps) {
+export function Menu({ trigger, items, className = "ghost small", label, disabled, align = "end", choice }: MenuProps) {
   return (
     <Dropdown.Root modal={false}>
       <Dropdown.Trigger className={className} aria-label={label} title={label} disabled={disabled}>
@@ -33,6 +35,12 @@ export function Menu({ trigger, items, className = "ghost small", label, disable
             <span>{item.label}</span>
           </Dropdown.Item>
         ))}
+        {choice && (
+          <>
+            <Dropdown.Label className="menu-label">{choice.label}</Dropdown.Label>
+            <Choice {...choice} />
+          </>
+        )}
       </Dropdown.Content>
     </Dropdown.Root>
   );
@@ -40,13 +48,31 @@ export function Menu({ trigger, items, className = "ghost small", label, disable
 
 export type Option<T extends string> = { value: T; label: string; icon?: ReactNode };
 
-type PickerProps<T extends string> = {
+type ChoiceProps<T extends string> = {
+  label: string;
   value: T;
   options: readonly Option<T>[];
-  onChange: (value: T) => void;
-  label: string;
-  className?: string;
+  /** `origin` es la opción pulsada. */
+  onChange: (value: T, origin: Element) => void;
 };
+
+function Choice<T extends string>({ label, value, options, onChange }: ChoiceProps<T>) {
+  return (
+    <Dropdown.RadioGroup value={value} aria-label={label}>
+      {options.map((o) => (
+        <Dropdown.RadioItem key={o.value} value={o.value} className="menu-item" onSelect={(e) => onChange(o.value, e.currentTarget as Element)}>
+          {o.icon}
+          <span>{o.label}</span>
+          <Dropdown.ItemIndicator className="menu-check">
+            <IconCheck />
+          </Dropdown.ItemIndicator>
+        </Dropdown.RadioItem>
+      ))}
+    </Dropdown.RadioGroup>
+  );
+}
+
+type PickerProps<T extends string> = ChoiceProps<T> & { className?: string };
 
 /** Selector de un valor, en lugar de <select>. */
 export function Picker<T extends string>({ value, options, onChange, label, className }: PickerProps<T>) {
@@ -59,17 +85,7 @@ export function Picker<T extends string>({ value, options, onChange, label, clas
         <IconArrow width={12} height={12} />
       </Dropdown.Trigger>
       <Dropdown.Content {...content} align="start">
-        <Dropdown.RadioGroup value={value} onValueChange={(v) => onChange(v as T)}>
-          {options.map((o) => (
-            <Dropdown.RadioItem key={o.value} value={o.value} className="menu-item">
-              {o.icon}
-              <span>{o.label}</span>
-              <Dropdown.ItemIndicator className="menu-check">
-                <IconCheck />
-              </Dropdown.ItemIndicator>
-            </Dropdown.RadioItem>
-          ))}
-        </Dropdown.RadioGroup>
+        <Choice label={label} value={value} options={options} onChange={onChange} />
       </Dropdown.Content>
     </Dropdown.Root>
   );

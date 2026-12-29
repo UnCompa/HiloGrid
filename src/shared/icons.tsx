@@ -1,7 +1,7 @@
 // Iconsax, con los nombres de la app. Decorativos: el texto accesible lo pone quien los usa.
 import {
   Add, InfoCircle, More, TickCircle, ArrowDown2, ArrowRight, Edit2, Element3, Forbidden2, type Icon, Judge, Link21, Logout, MessageText1, People, RowVertical,
-  SearchNormal1, Setting2, Trash,
+  Monitor, Moon, SearchNormal1, Setting2, Sun1, Trash,
 } from "iconsax-reactjs";
 import type { ComponentProps } from "react";
 
@@ -26,6 +26,9 @@ export const IconLogout = icon(Logout);
 export const IconMore = icon(More);
 export const IconCheck = icon(TickCircle);
 export const IconHelp = icon(InfoCircle);
+export const IconLight = icon(Sun1);
+export const IconDark = icon(Moon);
+export const IconSystem = icon(Monitor);
 // Iconsax no trae un aspa suelta: es su "más" girado.
 const Plus = icon(Add);
 export const IconClose = (p: IconProps) => <Plus {...p} style={{ rotate: "45deg", ...p.style }} />;

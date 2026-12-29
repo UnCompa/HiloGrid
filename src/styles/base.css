@@ -19,8 +19,8 @@ input::placeholder, textarea::placeholder { color: var(--text-2); }
 :is(input, select, textarea):focus-visible, :is(button, [tabindex]):focus-visible { outline: 1px solid var(--accent); outline-offset: 1px; }
 :is(input, select, textarea):hover { border-color: var(--line-strong); }
 
-.primary { display: inline-flex; align-items: center; gap: 6px; background: var(--accent); color: #fff; border-radius: var(--radius-sm); padding: 6px 12px; font-weight: 500; white-space: nowrap; }
-.primary kbd { color: #dbeafe; border-color: rgb(255 255 255 / .35); }
+.primary { display: inline-flex; align-items: center; gap: 6px; background: var(--accent); color: var(--on-accent); border-radius: var(--radius-sm); padding: 6px 12px; font-weight: 500; white-space: nowrap; }
+.primary kbd { color: var(--on-accent); border-color: color-mix(in srgb, var(--on-accent) 35%, transparent); }
 .primary:disabled { opacity: .4; cursor: default; }
 .primary:not(:disabled):hover { background: var(--iris-10); }
 .ghost { display: inline-flex; align-items: center; justify-content: center; gap: 5px; color: var(--text-1); border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 5px 10px; }
