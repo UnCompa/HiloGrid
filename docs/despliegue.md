@@ -128,9 +128,9 @@ git clone https://github.com/UnCompa/HiloGrid.git
 cd HiloGrid
 
 # Node
-npm install && npm run build && npm run start:node
+npm ci && npm run build && npm run start:node
 # Bun
-bun install && bun run build && bun run start:bun
+bun install --frozen-lockfile && bun run build && bun run start:bun
 ```
 
 Con Node no hay módulos nativos que compilar: usa el SQLite integrado (`node:sqlite`).
@@ -273,7 +273,7 @@ docker compose start hilogrid
 | --- | --- |
 | Instalador | volver a ejecutar `install.sh` y reiniciar |
 | Docker Compose | `git pull && docker compose up -d --build` |
-| Manual | `git pull`, `npm install`, `npm run build` y reiniciar |
+| Manual | `git pull`, `npm ci`, `npm run build` y reiniciar |
 
 Los cambios de esquema de SQLite se migran solos al arrancar.
 
@@ -284,7 +284,7 @@ Sirve para placas (Raspberry Pi…) y para entornos Linux sobre teléfonos Andro
 - **Bun no publica binario para ARM de 32 bits** (`armv7`/`armv8l`): usa Node. Es la razón por la que el proyecto soporta ambos runtimes.
 - El proyecto evita a propósito dependencias con binario nativo que no existen para esas plataformas: el SQLite es el integrado en Node y el frontend se compila con Vite 7 (Rollup), no con Vite 8 (Rolldown, sin binario para ARM de 32 bits con musl). Si cambias estas versiones, comprueba que sigan teniendo binarios para tu plataforma.
 - Con poca memoria RAM, limita la memoria del build: `NODE_OPTIONS=--max-old-space-size=512 npm run build`.
-- Si compilar en el dispositivo es demasiado lento, compila en otra máquina (`npm run build`) y copia la carpeta `dist/` junto con el resto del proyecto: para arrancar solo hacen falta `dist/`, `server/`, `shared/`, `package.json` y las dependencias de producción (`npm install --omit=dev`).
+- Si compilar en el dispositivo es demasiado lento, compila en otra máquina (`npm run build`) y copia la carpeta `dist/` junto con el resto del proyecto: para arrancar solo hacen falta `dist/`, `server/`, `shared/`, `package.json` y las dependencias de producción (`npm ci --omit=dev`).
 - El comando de arranque a configurar en tu plataforma de despliegue es `npm run start:node` (o directamente `node_modules/.bin/tsx server/entry-node.ts`).
 
 ## Solución de problemas
