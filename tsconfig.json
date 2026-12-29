@@ -9,5 +9,5 @@
     "noEmit": true,
     "types": ["bun", "node", "vite/client"]
   },
-  "include": ["src", "server", "vite.config.ts"]
+  "include": ["src", "server", "shared", "vite.config.ts"]
 }

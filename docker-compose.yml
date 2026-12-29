@@ -1,0 +1,13 @@
+services:
+  hilogrid:
+    build: .
+    image: hilogrid:latest
+    container_name: hilogrid
+    restart: unless-stopped
+    ports:
+      - "${HILOGRID_PORT:-3000}:3000"
+    volumes:
+      - hilogrid-data:/data
+
+volumes:
+  hilogrid-data:

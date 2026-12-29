@@ -5,14 +5,17 @@ import { createServer as createVite } from "vite";
 import { createApp } from "./app";
 import { DB_PATH, PORT } from "./config";
 import { openDb } from "./db";
-import { initSchema } from "./schema";
+import { initSchema } from "./db/migrate";
+import { setupCode } from "./setup";
+import { onShutdown } from "./shutdown";
 
-const db = await openDb(DB_PATH);
+const { db, close } = await openDb(DB_PATH);
 initSchema(db);
+onShutdown(close);
 
-const api = getRequestListener(createApp(db).fetch);
+const api = getRequestListener(createApp(db, { setupCode: setupCode(db) }).fetch);
 const http = createHttpServer((req, res) => {
-  if (req.url?.startsWith("/api/")) return api(req, res);
+  if (req.url?.startsWith("/api/") || req.url?.split("?")[0] === "/mcp") return api(req, res);
   vite.middlewares(req, res);
 });
 const vite = await createVite({ server: { middlewareMode: true, hmr: { server: http } }, appType: "spa" });

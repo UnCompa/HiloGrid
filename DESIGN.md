@@ -1,0 +1,97 @@
+---
+version: alpha
+name: HiloGrid
+description: Tablero denso y oscuro donde el hilo de cada tarea es el protagonista.
+colors:
+  canvas: "#111113"
+  surface: "#18191b"
+  raised: "#212225"
+  line: "#2e3135"
+  line-strong: "#43484e"
+  ink: "#edeef0"
+  ink-muted: "#b0b4ba"
+  ink-subtle: "#8b9099"
+  primary: "#5b5bd6"
+  on-primary: "#ffffff"
+  primary-text: "#b1a9ff"
+  danger: "#ff9592"
+  warning: "#ffca16"
+  success: "#3dd68c"
+typography:
+  title:
+    fontFamily: Geist Variable
+    fontSize: 18px
+    fontWeight: 600
+    letterSpacing: -0.02em
+  body:
+    fontFamily: Geist Variable
+    fontSize: 13.5px
+    lineHeight: 1.5
+  data:
+    fontFamily: Geist Mono Variable
+    fontSize: 11.5px
+rounded:
+  sm: 6px
+  md: 10px
+spacing:
+  xs: 4px
+  sm: 8px
+  md: 12px
+  lg: 20px
+---
+
+## Overview
+
+Herramienta de trabajo, no escaparate: densa, tranquila y manejable con teclado. Lo que más debe destacar es el hilo y lo que está bloqueado.
+
+Referencias: [Radix Colors](https://www.radix-ui.com/colors/docs/palette-composition/understanding-the-scale) para las escalas, la densidad y las capas de Linear (extracciones no oficiales) y el [Timeline de Primer](https://primer.style/components/timeline) para el hilo.
+
+## Colors
+
+Los valores salen de las escalas oscuras de `@radix-ui/colors` (slate, iris, red, amber, green); `src/styles/tokens.css` les da nombre. Cada paso tiene un uso: 1–2 fondos, 3–5 superficies y estados, 6–8 bordes, 9–10 rellenos, 11–12 texto. `ink-subtle` es la única excepción: slate 10 no llega a 4,5:1 sobre las tarjetas.
+
+El color tiene significado y no decora:
+
+| Color | Significa |
+| --- | --- |
+| Iris | Interacción, selección y «En revisión» |
+| Ámbar | «En progreso» |
+| Verde | «Completado» |
+| Rojo | Bloqueo, error o acción destructiva |
+
+## Typography
+
+Geist para la interfaz. Geist Mono para datos: contadores, identificadores y atajos.
+
+## Layout
+
+Espaciado en múltiplos de 4. Columnas sin caja: las tarjetas se apoyan en el lienzo. El panel del hilo mide 500 px.
+
+## Elevation & Depth
+
+Capas de superficie y bordes de 1 px. La única sombra es la del panel y los diálogos.
+
+## Shapes
+
+6 px en controles, 10 px en tarjetas y diálogos. Píldoras solo en filtros y etiquetas.
+
+## Components
+
+- **Tarjeta:** `surface` con borde `line`. Prioridad y señales arriba, título, y pie con responsable y contadores.
+- **Estado:** punto de color junto al texto; nunca solo color.
+- **Hilo:** línea vertical continua. Los cambios son una línea discreta; las notas, una tarjeta con la etiqueta.
+- **Desplegables:** `Menu` para acciones y `Picker` para elegir un valor (`src/shared/Menu.tsx`). No se usa `<select>`.
+- **Acciones:** una primaria visible; las secundarias y destructivas, dentro de un menú.
+- **Recorrido:** `driver.js`, una vez por usuario, omitible y repetible desde el menú.
+- **Iconos:** Iconsax, variante lineal, 14 px. Se importan solo desde `src/shared/icons.tsx`.
+
+## Motion
+
+Entre 120 y 260 ms, con salida suave. `animateList` (`@formkit/auto-animate`) para listas; `motion.css` para lo demás. Nada se anima solo por decorar, y todo se desactiva con `prefers-reduced-motion`.
+
+## Do's and Don'ts
+
+- Usa las variables de `tokens.css`; no escribas colores a mano en otros archivos.
+- No añadas un color sin un significado en la tabla de arriba.
+- Mantén 4,5:1 en texto y el foco visible.
+- Respeta `prefers-reduced-motion`.

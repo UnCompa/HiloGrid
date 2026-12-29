@@ -1,0 +1,175 @@
+import { useEffect, useMemo, useState } from "react";
+import { UserMenu } from "../features/auth/UserMenu";
+import { BoardToolbar, type View } from "../features/board/BoardToolbar";
+import { GridView } from "../features/board/GridView";
+import { filterTasks, NO_FILTERS, relationMap, type Sort, type SortKey, sortTasks } from "../features/board/logic";
+import { TableView } from "../features/board/TableView";
+import { NewProjectForm } from "../features/projects/NewProjectForm";
+import { ProjectHeader } from "../features/projects/ProjectHeader";
+import { Sidebar } from "../features/projects/Sidebar";
+import { TaskThreadDrawer } from "../features/thread/TaskThreadDrawer";
+import { startTour, tourSeen } from "../features/tour/tour";
+import { Logo } from "../shared/Logo";
+import { cx } from "../shared/lib";
+import { can, LIMITS, STATUSES, type User } from "../shared/types";
+import { useBoard } from "./useBoard";
+import { useKeyboardShortcuts } from "./useKeyboardShortcuts";
+
+export function App({ user }: { user: User }) {
+  const board = useBoard();
+  const { ready, loadError, projects, activeId, tasks } = board;
+  const active = projects.find((p) => p.id === activeId);
+  const canEdit = !!active && can(active.role, "editor");
+  const menu = <UserMenu user={user} onTour={() => setTimeout(startTour, 100, user.id)} />;
+
+  const [view, setView] = useState<View>(() => (localStorage.getItem("hg.view") as View) || "grid");
+  const [sort, setSort] = useState<Sort>({ key: "status", dir: "asc" });
+  const [filters, setFilters] = useState(NO_FILTERS);
+  const [openId, setOpenId] = useState<number | null>(null);
+  const [focusId, setFocusId] = useState<number | null>(null);
+  const [hoverId, setHoverId] = useState<number | null>(null);
+  const [creating, setCreating] = useState(false);
+
+  useEffect(() => localStorage.setItem("hg.view", view), [view]);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: activeId es el disparador del reinicio
+  useEffect(() => {
+    setOpenId(null);
+    setFocusId(null);
+    setFilters((f) => ({ ...f, assignee: "all" }));
+  }, [activeId]);
+
+  const assignees = useMemo(() => [...new Set(tasks.map((t) => t.assignee).filter(Boolean))].sort(), [tasks]);
+  const filtered = useMemo(() => filterTasks(tasks, filters), [tasks, filters]);
+  const rows = useMemo(() => sortTasks(filtered, sort), [filtered, sort]);
+  // Orden de navegación con j/k: el mismo que se ve en pantalla
+  const navOrder = useMemo(
+    () => (view === "grid" ? STATUSES.flatMap((s) => filtered.filter((t) => t.status === s.key)) : rows),
+    [view, filtered, rows],
+  );
+
+  const openTask = tasks.find((t) => t.id === openId) ?? null;
+  const relOf = useMemo(() => relationMap(tasks, hoverId ?? openId ?? focusId), [tasks, hoverId, openId, focusId]);
+
+  const open = (id: number) => {
+    setOpenId(id);
+    setFocusId(id);
+  };
+  const onSort = (key: SortKey) =>
+    setSort((s) => (s.key === key ? { key, dir: s.dir === "asc" ? "desc" : "asc" } : { key, dir: key === "title" || key === "assignee" ? "asc" : "desc" }));
+
+  useKeyboardShortcuts({
+    onEscape: () => (creating ? setCreating(false) : setOpenId(null)),
+    onStep: (dir) => {
+      if (!navOrder.length) return;
+      const i = navOrder.findIndex((t) => t.id === focusId);
+      const next = navOrder[i === -1 ? (dir === 1 ? 0 : navOrder.length - 1) : Math.min(Math.max(i + dir, 0), navOrder.length - 1)];
+      setFocusId(next.id);
+      if (openId !== null) setOpenId(next.id); // con el hilo abierto, el foco lo sigue
+    },
+    onEnter: () => {
+      if (focusId === null) return false;
+      setOpenId(focusId);
+      return true;
+    },
+    onNew: () => canEdit && setCreating(true),
+  });
+
+  useEffect(() => {
+    if (focusId !== null) document.querySelector(`[data-task-id="${focusId}"]`)?.scrollIntoView({ block: "nearest" });
+  }, [focusId]);
+
+  // La primera vez, cuando ya hay algo que señalar.
+  const hasTasks = tasks.length > 0;
+  useEffect(() => {
+    if (!hasTasks || tourSeen(user.id)) return;
+    const timer = setTimeout(startTour, 400, user.id);
+    return () => clearTimeout(timer);
+  }, [hasTasks, user.id]);
+
+  async function createTask(title: string) {
+    const t = await board.createTask(title, "todo");
+    if (!t) return; // se conserva lo escrito
+    setCreating(false);
+    open(t.id);
+  }
+
+  return (
+    <div className={cx("app", openTask && "has-drawer")}>
+      <Sidebar menu={menu} projects={projects} activeId={activeId} onSelect={board.setActiveId} onCreate={board.createProject} />
+
+      <main className="main">
+        {!ready ? (
+          <div className="empty">
+            {loadError ? (
+              <>
+                <p>No se pudo conectar con el servidor.</p>
+                <button type="button" className="primary" onClick={board.refresh}>Reintentar</button>
+              </>
+            ) : (
+              <p>Cargando…</p>
+            )}
+          </div>
+        ) : !active ? (
+          <div className="empty">
+            <Logo />
+            <p>Crea tu primer proyecto para empezar.</p>
+            <NewProjectForm onCreate={board.createProject} placeholder="Nombre del proyecto" withButton />
+            <div className="mobile-only">{menu}</div>
+          </div>
+        ) : (
+          <>
+            <header className="topbar">
+              <ProjectHeader menu={menu} project={active} projects={projects} onSelect={board.setActiveId} onRename={board.renameProject} onDelete={board.deleteProject} />
+              <BoardToolbar filters={filters} onFilters={setFilters} assignees={assignees} view={view} onView={setView} onNew={canEdit ? () => setCreating(true) : undefined} />
+              {creating && canEdit && (
+                <form
+                  className="quick-create"
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    const title = String(new FormData(e.currentTarget).get("title") ?? "").trim();
+                    if (title) createTask(title);
+                  }}
+                >
+                  {/* biome-ignore lint/a11y/noAutofocus: el campo aparece porque el usuario pidió crear */}
+                  <input name="title" autoFocus maxLength={LIMITS.title} placeholder="Título de la nueva tarea — Enter para crear, Esc para cancelar" aria-label="Título de la nueva tarea" />
+                </form>
+              )}
+            </header>
+
+            {view === "grid" ? (
+              <GridView
+                tasks={filtered}
+                focusId={focusId}
+                canEdit={canEdit}
+                openId={openId}
+                relOf={relOf}
+                onOpen={open}
+                onHover={setHoverId}
+                onMove={(id, status) => board.updateTask(id, { status })}
+              />
+            ) : (
+              <TableView rows={rows} sort={sort} onSort={onSort} focusId={focusId} openId={openId} relOf={relOf} onOpen={open} onHover={setHoverId} />
+            )}
+          </>
+        )}
+      </main>
+
+      {openTask && (
+        <TaskThreadDrawer
+          task={openTask}
+          canEdit={canEdit}
+          tasks={tasks}
+          assignees={assignees}
+          onClose={() => setOpenId(null)}
+          onUpdate={board.updateTask}
+          onRemove={(id) => {
+            setOpenId(null);
+            board.removeTask(id);
+          }}
+          onOpenTask={open}
+          onChanged={board.refresh}
+        />
+      )}
+    </div>
+  );
+}

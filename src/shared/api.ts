@@ -1,0 +1,52 @@
+import type { ApiToken, Entry, Member, Project, Role, Status, Tag, Task, TaskPatch, User } from "./types";
+
+/** Se emite cuando la sesión deja de valer. */
+export const UNAUTHORIZED = "hg:unauthorized";
+
+async function req<T>(url: string, method = "GET", data?: unknown): Promise<T> {
+  const res = await fetch(url, {
+    method,
+    headers: method === "GET" ? undefined : { "Content-Type": "application/json" },
+    body: data !== undefined ? JSON.stringify(data) : undefined,
+  });
+  if (!res.ok) {
+    if (res.status === 401 && !url.startsWith("/api/auth/")) window.dispatchEvent(new Event(UNAUTHORIZED));
+    throw new Error((await res.json().catch(() => ({}))).error ?? res.statusText);
+  }
+  return res.json();
+}
+
+type NewAccount = { username: string; name: string; password: string };
+
+export const api = {
+  status: () => req<{ setup: boolean; user: User | null }>("/api/auth/status"),
+  setup: (account: NewAccount & { code: string }) => req("/api/auth/setup", "POST", account),
+  login: (username: string, password: string) => req("/api/auth/login", "POST", { username, password }),
+  logout: () => req("/api/auth/logout", "POST", {}),
+  changePassword: (current: string, password: string) => req("/api/auth/password", "POST", { current, password }),
+  tokens: () => req<ApiToken[]>("/api/auth/tokens"),
+  createToken: (name: string) => req<ApiToken & { token: string }>("/api/auth/tokens", "POST", { name }),
+  deleteToken: (id: number) => req(`/api/auth/tokens/${id}`, "DELETE"),
+
+  users: () => req<User[]>("/api/users"),
+  createUser: (account: NewAccount & { is_admin: boolean }) => req<User>("/api/users", "POST", account),
+  resetPassword: (id: number, password: string) => req(`/api/users/${id}`, "PATCH", { password }),
+  deleteUser: (id: number) => req(`/api/users/${id}`, "DELETE"),
+
+  projects: () => req<Project[]>("/api/projects"),
+  createProject: (name: string) => req<Project>("/api/projects", "POST", { name }),
+  renameProject: (id: number, name: string) => req(`/api/projects/${id}`, "PATCH", { name }),
+  deleteProject: (id: number) => req(`/api/projects/${id}`, "DELETE"),
+  members: (projectId: number) => req<Member[]>(`/api/projects/${projectId}/members`),
+  setMember: (projectId: number, username: string, role: Role) => req<Member[]>(`/api/projects/${projectId}/members`, "PUT", { username, role }),
+  removeMember: (projectId: number, userId: number) => req<Member[]>(`/api/projects/${projectId}/members/${userId}`, "DELETE"),
+
+  tasks: (projectId: number) => req<Task[]>(`/api/projects/${projectId}/tasks`),
+  createTask: (projectId: number, title: string, status: Status = "todo") => req<Task>(`/api/projects/${projectId}/tasks`, "POST", { title, status }),
+  updateTask: (id: number, patch: TaskPatch) => req<Task>(`/api/tasks/${id}`, "PATCH", patch),
+  deleteTask: (id: number) => req(`/api/tasks/${id}`, "DELETE"),
+
+  thread: (taskId: number) => req<Entry[]>(`/api/tasks/${taskId}/thread`),
+  addEntry: (taskId: number, body: string, tag: Tag | null) => req<Entry>(`/api/tasks/${taskId}/thread`, "POST", { body, tag }),
+  resolveEntry: (id: number, resolved: boolean) => req(`/api/entries/${id}`, "PATCH", { resolved }),
+};

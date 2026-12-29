@@ -13,62 +13,86 @@ Todo corre en un solo proceso, **en Bun o en Node** (tú eliges): una API con **
 - **Teclado:** `j`/`k` o flechas para moverse, `Enter` abre el hilo, `n` crea una tarea y `Esc` cierra el panel. No interfieren al escribir en un campo.
 - **Interfaz oscura** por defecto, con un único color de acento reservado para el hilo activo, los estados en curso y los elementos interactivos. Responsive: en móvil el panel ocupa todo el ancho.
 
-## Requisitos
+## Instalación
 
-Uno de los dos runtimes:
+| Opción | Cuándo usarla | Guía |
+| --- | --- | --- |
+| **Docker / Compose** | Lo más simple y aislado | [Docker](docs/despliegue.md#docker) |
+| **Instalador** (`install.sh`) | Un comando en un servidor o equipo | [Instalador](docs/despliegue.md#instalador) |
+| **Manual** | Desarrollo o control total | [Manual](docs/despliegue.md#instalación-manual) |
 
-- [Bun](https://bun.sh) 1.2 o superior (desarrollado con 1.5), **o**
-- [Node.js](https://nodejs.org) 22.13 o superior (usa el SQLite integrado `node:sqlite`: no hay módulos nativos que compilar).
+> La primera vez, la consola del servidor muestra un **código de instalación** para crear el administrador. Para exponerlo en internet ponlo detrás de HTTPS (ver la [guía de despliegue](docs/despliegue.md#proxy-inverso-y-seguridad)).
 
-## Inicio rápido
+### Docker
 
 ```bash
 git clone https://github.com/UnCompa/HiloGrid.git
 cd HiloGrid
+docker compose up -d --build
 ```
 
-**Con Bun**
+### Instalador
 
 ```bash
-bun install
-bun run dev:bun
+curl -fsSL https://raw.githubusercontent.com/UnCompa/HiloGrid/main/install.sh | sh
 ```
 
-**Con Node**
+### Manual
+
+Requisitos: [Node.js](https://nodejs.org) 22.16 o superior (usa el SQLite integrado `node:sqlite`: no hay módulos nativos que compilar) **o** [Bun](https://bun.sh) 1.2 o superior.
 
 ```bash
-npm install
-npm run dev:node
+git clone https://github.com/UnCompa/HiloGrid.git
+cd HiloGrid
+npm install && npm run dev:node     # o: bun install && bun run dev:bun
 ```
 
 Abre <http://localhost:3000>. La primera vez se crean dos proyectos de ejemplo en español, con hilos que incluyen decisiones, bloqueos, siguientes pasos y tareas dependientes.
 
-### Producción
+Producción: `npm run build && npm run start:node` (o `bun run build && bun run start:bun`).
 
-```bash
-bun run build && bun run start:bun      # con Bun
-npm run build && npm run start:node     # con Node
-```
+Más detalle (servicio systemd/OpenRC, proxy inverso, copias de seguridad, ARM y dispositivos con pocos recursos, solución de problemas): **[docs/despliegue.md](docs/despliegue.md)**.
 
 ### Scripts
 
-| Script                         | Qué hace                                                              |
-| ------------------------------ | --------------------------------------------------------------------- |
-| `dev:bun` / `dev:node`         | Desarrollo con recarga en caliente (`dev` equivale a `dev:bun`)       |
-| `build`                        | Genera el frontend en `dist/` con Vite                                |
-| `start:bun` / `start:node`     | Sirve la API y `dist/` (`start` equivale a `start:bun`)               |
-| `test` · `test:bun` · `test:node` | Prueba de humo de la API; `test` la corre en ambos runtimes        |
-| `typecheck`                    | Comprueba los tipos con TypeScript                                    |
+| Script                            | Qué hace                                                        |
+| --------------------------------- | --------------------------------------------------------------- |
+| `dev:bun` / `dev:node`            | Desarrollo con recarga en caliente (`dev` equivale a `dev:bun`) |
+| `build`                           | Genera el frontend en `dist/` con Vite                          |
+| `start:bun` / `start:node`        | Sirve la API y `dist/` (`start` equivale a `start:bun`)         |
+| `test` · `test:bun` · `test:node` | Prueba de humo de la API; `test` la corre en ambos runtimes     |
+| `typecheck`                       | Comprueba los tipos con TypeScript                              |
+| `lint`                            | Revisa el código con Biome                                      |
 
-Variables de entorno: `PORT` cambia el puerto (por defecto `3000`) y `DB_PATH` la ruta de la base de datos (por defecto `tablero.db`).
+### Variables de entorno
 
-## Despliegue en HomeDroid / ARM de 32 bits
+| Variable  | Por defecto          | Para qué sirve                                              |
+| --------- | -------------------- | ----------------------------------------------------------- |
+| `PORT`    | `3000`               | Puerto HTTP                                                 |
+| `HOST`    | todas las interfaces | Interfaz en la que escucha (`127.0.0.1` detrás de un proxy) |
+| `DB_PATH` | `tablero.db`         | Archivo de la base de datos SQLite                          |
 
-En teléfonos con CPU ARM de 32 bits (`armv8l`) y Alpine (musl) **Bun no está disponible**, así que se usa Node. El proyecto evita las dependencias con binario nativo que no existen para esa plataforma: el SQLite es el integrado en Node y el frontend se compila con Vite 7 (Rollup), no con Vite 8 (Rolldown).
+## Usuarios y permisos
 
-- Build: `npm run build` (se ejecuta en el propio dispositivo).
-- Arranque: `npm run start:node` (el puerto se elige con `PORT`).
-- Si el build se queda sin memoria: `NODE_OPTIONS=--max-old-space-size=512 npm run build`.
+El administrador crea las cuentas (botón **Usuarios**) y ve todos los proyectos. En cada proyecto, **Miembros** asigna un rol:
+
+| Rol | Puede |
+| --- | --- |
+| Lector | Ver tareas e hilos |
+| Editor | Además, crear y modificar tareas y notas, y borrar tareas |
+| Propietario | Además, gestionar miembros, renombrar y eliminar el proyecto |
+
+Quien crea un proyecto es su propietario. Los cambios de otras personas aparecen solos, sin recargar.
+
+## Agentes (MCP)
+
+HiloGrid expone un servidor [MCP](https://modelcontextprotocol.io) en `/mcp`. Crea un token en **Cuenta** y conéctalo, por ejemplo con Claude Code:
+
+```bash
+claude mcp add --transport http hilogrid http://localhost:3000/mcp --header "Authorization: Bearer TU_TOKEN"
+```
+
+El agente puede listar proyectos y tareas, leer hilos, crear y editar tareas, añadir notas y resolver bloqueos, con **tus** permisos. No puede borrar. Lo que escribe aparece firmado como «Tu nombre (agente)».
 
 ## Datos
 
@@ -76,48 +100,45 @@ Los datos viven en `tablero.db` (SQLite), que se crea al arrancar y está en `.g
 
 ## Arquitectura: un núcleo, dos runtimes
 
-La lógica vive en código que no sabe en qué runtime corre. Solo dos piezas dependen del runtime:
+La lógica vive en código que no sabe en qué runtime corre. Las consultas usan [Drizzle ORM](https://orm.drizzle.team) (versión 1.0 RC, la primera con driver para `node:sqlite`). Solo dos piezas dependen del runtime:
 
-- **El driver de SQLite** (`server/db/`): una interfaz mínima `Db` con dos adaptadores, `bun:sqlite` en Bun y `node:sqlite` en Node. Se elige al arrancar según el runtime.
-- **El punto de entrada** (`server/entry-bun.ts`, `server/entry-node.ts`): arrancan el servidor HTTP nativo de cada runtime con el mismo `app.fetch` de Hono.
+- **El driver de SQLite** (`server/db/index.ts`): `bun:sqlite` en Bun y `node:sqlite` en Node.
+- **El punto de entrada** (`server/entry-bun.ts`, `server/entry-node.ts`): arrancan el servidor HTTP de cada runtime con el mismo `app.fetch` de Hono.
 
-El resto (rutas, validación, esquema, frontend) es idéntico. En desarrollo, `server/dev.ts` monta Vite como middleware junto a la API en un solo proceso.
+En desarrollo, `server/dev.ts` monta Vite como middleware junto a la API en un solo proceso.
 
 ## Estructura
 
 ```
+shared/domain.ts       Tipos, etiquetas y límites comunes a API e interfaz
 server/
-  app.ts               API REST con Hono (agnóstica del runtime)
-  schema.ts            Tablas, migración y carga inicial
-  seed.ts              Datos de ejemplo
-  db/                  Interfaz Db + adaptadores bun:sqlite y node:sqlite
-  static.ts            Servidor de archivos estáticos (dist/)
-  entry-bun.ts         Producción en Bun
-  entry-node.ts        Producción en Node
-  dev.ts               Desarrollo (Bun o Node) con Vite
+  app.ts               Monta los módulos y el manejo de errores
+  http.ts              Validación de entrada
+  modules/             auth/, projects/, tasks/, thread/, events/, mcp/
+  access.ts            Permisos por proyecto
+  db/                  Conexión, tablas de Drizzle, migración y datos de ejemplo
+  entry-bun.ts, entry-node.ts, dev.ts
   smoke.ts             Prueba de humo de la API
-index.html             Entrada del frontend
-vite.config.ts
 src/
-  App.tsx              Layout, filtros, atajos de teclado, resaltado de dependencias
-  GridView.tsx         Vista Kanban
-  TableView.tsx        Vista de tabla
-  TaskCard.tsx         Tarjeta compacta
-  TaskThreadDrawer.tsx Panel lateral con el hilo
-  parts.tsx, icons.tsx Piezas visuales compartidas
-  store.ts, api.ts     Estado y acceso a datos
-  lib.ts, types.ts     Utilidades y tipos
-  tokens.css           Tokens del sistema de diseño
-  app.css              Estilos
-  Logo.tsx, logo.svg   Marca
+  app/                 App, estado del tablero y atajos de teclado
+  features/            auth/, projects/, board/, thread/
+  shared/              Cliente de la API, diálogos, avisos e iconos
+  styles/              Tokens y estilos por zona
+docs/despliegue.md     Guía de despliegue
+DESIGN.md              Sistema de diseño
 ```
+
+`server/db/schema.ts` (consultas) y `server/db/migrate.ts` (DDL) describen las mismas tablas: cambia ambos a la vez.
 
 ## API
 
-Todas las rutas devuelven JSON.
+Las rutas requieren sesión (salvo `/api/auth/status`, `setup` y `login`) y devuelven JSON, excepto `/api/events` (SSE). `POST` y `PATCH` exigen `Content-Type: application/json` (si no, `415`); el cuerpo está limitado a 64 KB. Editar o borrar algo que no existe devuelve `404`.
 
 | Método y ruta                    | Descripción                                              |
 | -------------------------------- | -------------------------------------------------------- |
+| `/api/auth/*`                    | Sesión, contraseña y tokens de agente                    |
+| `/api/users`                     | Gestión de usuarios (solo administrador)                 |
+| `GET/PUT/DELETE /api/projects/:id/members` | Miembros y roles de un proyecto                |
 | `GET/POST /api/projects`         | Listar (con progreso) o crear proyectos                  |
 | `PATCH/DELETE /api/projects/:id` | Renombrar o eliminar un proyecto                         |
 | `GET/POST /api/projects/:id/tasks` | Listar o crear tareas de un proyecto                   |
@@ -130,7 +151,7 @@ Todas las rutas devuelven JSON.
 Las contribuciones son bienvenidas.
 
 1. Haz un fork y crea una rama: `git checkout -b mi-cambio`.
-2. Antes de enviar, ejecuta `typecheck` y `test`: la API debe pasar en Bun **y** en Node.
+2. Antes de enviar, ejecuta `bun run lint`, `bun run typecheck` y `bun run test`: la API debe pasar en Bun **y** en Node.
 3. Abre un Pull Request describiendo qué cambia y por qué.
 
 Para errores o ideas, abre un issue.

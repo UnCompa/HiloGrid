@@ -1,23 +1,38 @@
 // Prueba de humo de la API. Se ejecuta igual en ambos runtimes:
 //   bun server/smoke.ts     |     tsx server/smoke.ts
 import assert from "node:assert/strict";
+import { sql } from "drizzle-orm";
 import { createApp } from "./app";
 import { openDb } from "./db";
-import { initSchema } from "./schema";
+import { initSchema } from "./db/migrate";
 
-const db = await openDb(":memory:");
+const { db } = await openDb(":memory:");
 initSchema(db);
-const app = createApp(db);
+const app = createApp(db, { setupCode: "codigo" });
 const runtime = typeof (globalThis as any).Bun !== "undefined" ? "Bun" : "Node";
 
-const call = async (method: string, path: string, body?: unknown) => {
-  const res = await app.request(path, {
-    method,
-    headers: body !== undefined ? { "Content-Type": "application/json" } : undefined,
-    body: body !== undefined ? JSON.stringify(body) : undefined,
-  });
-  return { status: res.status, json: (await res.json()) as any };
-};
+/** Cliente con su propia cookie de sesión. */
+function client(target = app) {
+  let cookie = "";
+  return async (method: string, path: string, body?: unknown) => {
+    const res = await target.request(path, {
+      method,
+      headers: { cookie, ...(method === "GET" ? {} : { "Content-Type": "application/json" }) },
+      body: body !== undefined ? JSON.stringify(body) : undefined,
+    });
+    cookie = res.headers.get("set-cookie")?.split(";")[0] ?? cookie;
+    return { status: res.status, json: (await res.json()) as any };
+  };
+}
+const call = client();
+const account = { username: "admin", name: "Admin", password: "secreto123" };
+
+// Sin sesión no se entra, y el primer usuario exige el código de la consola
+assert.equal((await call("GET", "/api/projects")).status, 401);
+assert.equal((await call("GET", "/api/auth/status")).json.setup, true);
+assert.equal((await call("POST", "/api/auth/setup", { ...account, code: "no" })).status, 403);
+assert.equal((await call("POST", "/api/auth/setup", { ...account, code: "codigo" })).status, 201);
+assert.equal((await call("POST", "/api/auth/setup", { ...account, username: "otro", code: "codigo" })).status, 403);
 
 // Datos de ejemplo
 let r = await call("GET", "/api/projects");
@@ -60,5 +75,108 @@ await call("DELETE", `/api/tasks/${t.id}`);
 assert.deepEqual((await call("GET", `/api/projects/${p.id}/tasks`)).json[0].deps, [], "se limpia la dependencia");
 await call("DELETE", `/api/projects/${p.id}`);
 assert.equal((await call("GET", "/api/projects")).json.length, 2);
+
+// Robustez: tipo de contenido, tamaño, tipos, ciclos y recursos inexistentes
+const raw = (body: string, type: string) => app.request("/api/auth/login", { method: "POST", headers: { "Content-Type": type }, body });
+assert.equal((await raw('{"username":"x"}', "text/plain")).status, 415, "bloquea formularios de otra web");
+assert.equal((await raw("{", "application/json")).status, 400);
+assert.equal((await raw(JSON.stringify({ name: "x".repeat(70_000) }), "application/json")).status, 413);
+assert.equal((await call("POST", "/api/projects", { name: 5 })).status, 400);
+assert.equal((await call("POST", "/api/projects", { name: "x".repeat(201) })).status, 400);
+const [a, b, c] = await Promise.all(
+  ["a", "b", "c"].map(async (title) => (await call("POST", "/api/projects/1/tasks", { title })).json.id as number),
+);
+assert.equal((await call("PATCH", `/api/tasks/${b}`, { deps: [a] })).status, 200);
+assert.equal((await call("PATCH", `/api/tasks/${c}`, { deps: [b] })).status, 200);
+assert.equal((await call("PATCH", `/api/tasks/${a}`, { deps: [c] })).status, 400, "ciclo indirecto");
+assert.equal((await call("PATCH", `/api/tasks/${a}`, { deps: ["1"] })).status, 400);
+for (const [method, path, body] of [
+  ["PATCH", "/api/projects/999", { name: "x" }],
+  ["DELETE", "/api/projects/999"],
+  ["DELETE", "/api/tasks/999"],
+  ["PATCH", "/api/entries/999", { resolved: true }],
+  ["POST", "/api/tasks/999/thread", { body: "x" }],
+] as const)
+  assert.equal((await call(method, path, body)).status, 404, `${method} ${path}`);
+
+// Migración desde una base antigua: las claves foráneas de las hijas deben seguir apuntando a `tasks`
+const legacy = (await openDb(":memory:")).db;
+for (const statement of [
+  "CREATE TABLE projects (id INTEGER PRIMARY KEY, name TEXT, created_at TEXT)",
+  "CREATE TABLE tasks (id INTEGER PRIMARY KEY, project_id INTEGER, title TEXT, description TEXT DEFAULT '', status TEXT CHECK (status IN ('todo','doing','done')), created_at TEXT)",
+  "CREATE TABLE entries (id INTEGER PRIMARY KEY AUTOINCREMENT, task_id INTEGER NOT NULL REFERENCES tasks(id) ON DELETE CASCADE, kind TEXT, tag TEXT, body TEXT, author TEXT, resolved INTEGER DEFAULT 0, created_at TEXT)",
+  "INSERT INTO projects VALUES (1, 'p', '')",
+  "INSERT INTO tasks VALUES (1, 1, 't', '', 'todo', '')",
+  "INSERT INTO entries (task_id, kind, body, author) VALUES (1, 'note', 'n', 'a')",
+])
+  legacy.run(sql.raw(statement));
+initSchema(legacy);
+const migrated = client(createApp(legacy, { setupCode: "codigo" }));
+await migrated("POST", "/api/auth/setup", { ...account, code: "codigo" });
+assert.equal((await migrated("POST", "/api/tasks/1/thread", { body: "x" })).status, 201);
+assert.equal((await migrated("GET", "/api/tasks/1/thread")).json.length, 2);
+
+// ---------- Permisos ----------
+assert.equal((await call("POST", "/api/users", { username: "eva", name: "Eva", password: "corta" })).status, 400);
+const eva = (await call("POST", "/api/users", { username: "eva", name: "Eva", password: "secreto123" })).json;
+assert.equal(eva.is_admin, false);
+assert.equal(eva.password_hash, undefined, "nunca se devuelve el hash");
+const asEva = client();
+assert.equal((await asEva("POST", "/api/auth/login", { username: "eva", password: "mala" })).status, 401);
+assert.equal((await asEva("POST", "/api/auth/login", { username: "EVA", password: "secreto123" })).status, 200);
+assert.equal((await asEva("GET", "/api/users")).status, 403);
+assert.deepEqual((await asEva("GET", "/api/projects")).json, [], "no ve proyectos ajenos");
+assert.equal((await asEva("GET", "/api/projects/1/tasks")).status, 404);
+assert.equal((await asEva("GET", "/api/tasks/1/thread")).status, 404);
+
+await call("PUT", "/api/projects/1/members", { username: "eva", role: "viewer" });
+assert.equal((await asEva("GET", "/api/projects")).json[0].role, "viewer");
+assert.equal((await asEva("GET", "/api/tasks/1/thread")).status, 200);
+for (const [method, path, body] of [
+  ["POST", "/api/projects/1/tasks", { title: "x" }],
+  ["PATCH", "/api/tasks/1", { title: "x" }],
+  ["DELETE", "/api/tasks/1"],
+  ["POST", "/api/tasks/1/thread", { body: "x" }],
+  ["PATCH", "/api/projects/1", { name: "x" }],
+  ["PUT", "/api/projects/1/members", { username: "eva", role: "owner" }],
+] as const)
+  assert.equal((await asEva(method, path, body)).status, 403, `lector: ${method} ${path}`);
+
+await call("PUT", "/api/projects/1/members", { username: "eva", role: "editor" });
+const note = (await asEva("POST", "/api/tasks/1/thread", { body: "hola", author: "Otra persona" })).json;
+assert.equal(note.author, "Eva", "el autor sale de la sesión, no del cuerpo");
+assert.equal((await asEva("DELETE", "/api/projects/1")).status, 403);
+const own = (await asEva("POST", "/api/projects", { name: "De Eva" })).json;
+assert.equal(own.role, "owner");
+assert.equal((await asEva("DELETE", `/api/projects/${own.id}/members/${eva.id}`)).status, 400, "queda un propietario");
+
+// ---------- MCP ----------
+const { token } = (await asEva("POST", "/api/auth/tokens", { name: "agente" })).json;
+const rpc = async (method: string, params: unknown, bearer = token) => {
+  const res = await app.request("/mcp", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Accept: "application/json, text/event-stream", Authorization: `Bearer ${bearer}` },
+    body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }),
+  });
+  const body = await res.text();
+  const data = body.startsWith("{") ? body : (body.split("\n").find((l) => l.startsWith("data: "))?.slice(6) ?? "{}");
+  return { status: res.status, result: JSON.parse(data).result };
+};
+const tool = (name: string, args: object) => rpc("tools/call", { name, arguments: args });
+assert.equal((await rpc("tools/list", {}, "hg_falso")).status, 401);
+const names = (await rpc("tools/list", {})).result.tools.map((t: any) => t.name);
+assert.ok(names.includes("add_note") && !names.some((n: string) => n.startsWith("delete")));
+const added = JSON.parse((await tool("add_note", { task_id: 1, body: "Decidido por el agente", tag: "decision" })).result.content[0].text);
+assert.equal(added.author, "Eva (agente)");
+await call("PUT", "/api/projects/1/members", { username: "eva", role: "viewer" });
+assert.equal((await tool("add_note", { task_id: 1, body: "x" })).result.isError, true, "el token hereda los permisos");
+
+// Cerrar sesión y borrar usuario invalidan sesiones y tokens
+assert.equal((await call("DELETE", "/api/users/1")).status, 400);
+await call("DELETE", `/api/users/${eva.id}`);
+assert.equal((await asEva("GET", "/api/projects")).status, 401);
+assert.equal((await rpc("tools/list", {})).status, 401);
+await call("POST", "/api/auth/logout", {});
+assert.equal((await call("GET", "/api/projects")).status, 401);
 
 console.log(`✓ API OK en ${runtime}`);
