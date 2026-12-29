@@ -137,10 +137,22 @@ La lógica vive en código que no sabe en qué runtime corre. Las consultas usan
 
 En desarrollo, `server/dev.ts` monta Vite como middleware junto a la API en un solo proceso.
 
+## Idiomas
+
+La interfaz está en español (referencia) e inglés. Al entrar sigue a `navigator.languages` (`es*` → español, resto → inglés); se cambia desde el menú de usuario o la pantalla de acceso y se recuerda en `localStorage` (`hg.lang`).
+
+Para añadir un idioma:
+
+1. Copia `src/shared/i18n/en.ts` (por ejemplo a `fr.ts`) y tradúcelo. Va tipado como `Dict`, así que `bun run typecheck` falla si falta o sobra una clave. Los plurales usan `pluralFor("fr")`.
+2. Regístralo en `DICTS` y `LANGUAGES` de `src/shared/i18n/index.ts`.
+3. Si su regla de plural necesita más formas que `one`/`other`, amplía `plural.ts`.
+
+Los errores de la API llevan `code` y `params` además de `error` (en español); su lista está en `shared/errors.ts`. Las entradas automáticas del hilo se guardan en español y se traducen al mostrarlas (`shared/history.ts`). No se traducen el contenido escrito por personas o agentes, los datos de ejemplo, MCP ni la consola.
+
 ## Estructura
 
 ```
-shared/domain.ts       Tipos, etiquetas y límites comunes a API e interfaz
+shared/                Tipos y límites (domain.ts), errores (errors.ts) y textos del hilo (history.ts)
 server/
   app.ts               Monta los módulos y el manejo de errores
   http.ts              Validación de entrada
@@ -152,7 +164,7 @@ server/
 src/
   app/                 App, estado del tablero y atajos de teclado
   features/            auth/, projects/, board/, thread/
-  shared/              Cliente de la API, diálogos, avisos e iconos
+  shared/              Cliente de la API, idiomas (i18n/), diálogos, avisos e iconos
   styles/              Tokens y estilos por zona
 docs/despliegue.md     Guía de despliegue
 DESIGN.md              Sistema de diseño
@@ -164,7 +176,7 @@ Para probar contra Postgres: `DATABASE_URL=postgres://… bun run test` (crea y 
 
 ## API
 
-Las rutas requieren sesión (salvo `/api/auth/status`, `setup` y `login`) y devuelven JSON, excepto `/api/events` (SSE). `POST` y `PATCH` exigen `Content-Type: application/json` (si no, `415`); el cuerpo está limitado a 64 KB. Editar o borrar algo que no existe devuelve `404`.
+Las rutas requieren sesión (salvo `/api/auth/status`, `setup` y `login`) y devuelven JSON, excepto `/api/events` (SSE). Los errores son `{ "error", "code", "params"? }`. `POST` y `PATCH` exigen `Content-Type: application/json` (si no, `415`); el cuerpo está limitado a 64 KB. Editar o borrar algo que no existe devuelve `404`.
 
 | Método y ruta                    | Descripción                                              |
 | -------------------------------- | -------------------------------------------------------- |

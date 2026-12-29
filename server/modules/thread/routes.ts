@@ -13,14 +13,14 @@ export const threadRoutes = (store: Store) =>
     })
     .post("/tasks/:id/thread", async (c) => {
       const body = await readBody(c);
-      const note = required(body, "body", LIMITS.body, "La nota no puede estar vacía");
-      const tag = body.tag === null ? null : (oneOf(body, "tag", TAG_KEYS, "Tag inválido") ?? null);
+      const note = required(body, "body", LIMITS.body, "noteEmpty");
+      const tag = body.tag === null ? null : (oneOf(body, "tag", TAG_KEYS, "invalidTag") ?? null);
       const id = idParam(c);
       return c.json(await store.tx((db) => writeNote(db, { user: c.var.user, author: c.var.user.name }, id, note, tag)), 201);
     })
     .patch("/entries/:id", async (c) => {
       const { resolved } = await readBody(c);
-      if (typeof resolved !== "boolean") throw badRequest("resolved debe ser true o false");
+      if (typeof resolved !== "boolean") throw badRequest("resolvedBoolean");
       const id = idParam(c);
       await store.tx((db) => setBlockerResolved(db, c.var.user, id, resolved));
       return c.json({ ok: true });

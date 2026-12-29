@@ -3,9 +3,18 @@ import type { Context } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { createMiddleware } from "hono/factory";
 import { HTTPException } from "hono/http-exception";
+import type { ContentfulStatusCode } from "hono/utils/http-status";
+import { type ErrorCode, type ErrorParams, errorBody } from "../shared/errors";
 
-export const badRequest = (message: string) => new HTTPException(400, { message });
-export const notFound = (message = "No encontrado") => new HTTPException(404, { message });
+/** Error con código estable; app.ts lo convierte en `{ error, code, params }`. */
+export function fail<C extends ErrorCode>(status: ContentfulStatusCode, code: C, ...params: ErrorParams<C>) {
+  const body = errorBody(code, ...params);
+  return new HTTPException(status, { message: body.error, cause: body });
+}
+export const badRequest = <C extends ErrorCode>(code: C, ...params: ErrorParams<C>) => fail(400, code, ...params);
+export const notFound = (code: "notFound" | "projectNotFound" | "taskNotFound" | "blockerNotFound" | "tokenNotFound" | "userNotFound" | "noSuchUser" | "notMember" = "notFound") =>
+  fail(404, code);
+export const forbidden = (code: "forbidden" | "setupCode" | "alreadySetup" = "forbidden") => fail(403, code);
 
 /**
  * Exige JSON en las escrituras. Un formulario de otra web solo puede enviar text/plain o similares;
@@ -14,20 +23,20 @@ export const notFound = (message = "No encontrado") => new HTTPException(404, { 
 export const requireJson = createMiddleware(async (c, next) => {
   const writes = ["POST", "PATCH", "PUT"].includes(c.req.method);
   if (writes && c.req.header("content-type")?.split(";")[0].trim().toLowerCase() !== "application/json")
-    throw new HTTPException(415, { message: "Se esperaba Content-Type: application/json" });
+    throw fail(415, "contentType");
   await next();
 });
 
 export const limitBody = bodyLimit({
   maxSize: 64 * 1024,
-  onError: (c) => c.json({ error: "La petición es demasiado grande" }, 413),
+  onError: (c) => c.json(errorBody("tooLarge"), 413),
 });
 
 export type Body = Record<string, unknown>;
 
 export async function readBody(c: Context): Promise<Body> {
   const body: unknown = await c.req.json().catch(() => null);
-  if (typeof body !== "object" || body === null || Array.isArray(body)) throw badRequest("JSON inválido");
+  if (typeof body !== "object" || body === null || Array.isArray(body)) throw badRequest("invalidJson");
   return body as Body;
 }
 
@@ -41,25 +50,26 @@ export function idParam(c: Context, name = "id") {
 }
 
 /** Texto opcional, recortado. Devuelve undefined si el campo no viene. */
-export function text(body: Body, key: string, max: number, label: string) {
+export function text(body: Body, key: string, max: number) {
   const value = body[key];
   if (value === undefined) return undefined;
-  if (typeof value !== "string") throw badRequest(`${label}: se esperaba texto`);
-  if (value.length > max) throw badRequest(`${label}: máximo ${max} caracteres`);
-  if (value.includes("\0")) throw badRequest(`${label}: carácter no permitido`); // Postgres no los admite
+  if (typeof value !== "string") throw badRequest("expectedText", { field: key });
+  if (value.length > max) throw badRequest("tooLong", { field: key, max });
+  if (value.includes("\0")) throw badRequest("badChar", { field: key }); // Postgres no los admite
   return value.trim();
 }
 
-export function required(body: Body, key: string, max: number, message: string) {
-  const value = text(body, key, max, key);
-  if (!value) throw badRequest(message);
+type Simple = { [C in ErrorCode]: ErrorParams<C> extends [] ? C : never }[ErrorCode];
+
+export function required(body: Body, key: string, max: number, code: Simple) {
+  const value = text(body, key, max);
+  if (!value) throw badRequest(code);
   return value;
 }
 
-export function oneOf<T extends string>(body: Body, key: string, options: readonly T[], message: string) {
+export function oneOf<T extends string>(body: Body, key: string, options: readonly T[], code: Simple) {
   const value = body[key];
   if (value === undefined) return undefined;
-  if (!options.includes(value as T)) throw badRequest(message);
+  if (!options.includes(value as T)) throw badRequest(code);
   return value as T;
 }
-export const forbidden = (message = "No tienes permiso para esta acción") => new HTTPException(403, { message });

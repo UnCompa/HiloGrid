@@ -1,4 +1,5 @@
 import type { Priority, Status, Tag } from "../../shared/domain";
+import { CHANGE_ES } from "../../shared/history";
 import type { Db } from "./index";
 import { entries, projects, taskDeps, tasks } from "./schema";
 
@@ -84,7 +85,7 @@ export async function seed(db: Db) {
         .insert(tasks)
         .values({ project_id, title: t.title, status: t.status, priority: t.priority, assignee: t.assignee, created_at })
         .returning();
-      await db.insert(entries).values({ task_id: id, kind: "change", body: "Tarea creada", author: t.assignee || "Marta", created_at });
+      await db.insert(entries).values({ task_id: id, kind: "change", body: CHANGE_ES.created, author: t.assignee || "Marta", created_at });
       ids.push(id);
     }
     for (const [i, t] of p.tasks.entries()) {

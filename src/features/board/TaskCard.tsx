@@ -3,6 +3,7 @@ import { cx } from "../../shared/lib";
 import { Assignee, PriorityTag, Signals } from "../../shared/parts";
 import type { Task } from "../../shared/types";
 import type { Rel } from "./logic";
+import { t } from "../../shared/i18n";
 
 type Props = {
   task: Task;
@@ -38,19 +39,19 @@ export function TaskCard({ task, rel, focused, canEdit, open, onOpen, onHover }:
       <div className="card-meta">
         <PriorityTag priority={task.priority} />
         <Signals task={task} />
-        {rel === "up" && <span className="rel-badge">Prerrequisito</span>}
-        {rel === "down" && <span className="rel-badge">Depende de esta</span>}
+        {rel === "up" && <span className="rel-badge">{t.board.prerequisite}</span>}
+        {rel === "down" && <span className="rel-badge">{t.board.dependsOnThis}</span>}
       </div>
       <div className="card-title">{task.title}</div>
       <div className="card-foot">
         <Assignee name={task.assignee} showName />
         <span className="spacer" />
         {task.deps.length > 0 && (
-          <span className="stat" title={`Depende de ${task.deps.length} tarea(s)`}>
+          <span className="stat" title={t.board.dependsOnCount(task.deps.length)}>
             <IconLink />{task.deps.length}
           </span>
         )}
-        <span className="stat" title="Actividad del hilo">
+        <span className="stat" title={t.board.activity}>
           <IconThread />{task.activity}
         </span>
       </div>

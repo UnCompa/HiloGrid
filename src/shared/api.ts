@@ -1,7 +1,15 @@
+import type { ErrorCode } from "../../shared/errors";
+import { t } from "./i18n";
 import type { ApiToken, Entry, Member, Project, Role, Status, Tag, Task, TaskPatch, Trash, User } from "./types";
 
 /** Se emite cuando la sesión deja de valer. */
 export const UNAUTHORIZED = "hg:unauthorized";
+
+/** El código estable manda; `error` queda para códigos que esta versión no conoce. */
+function errorText({ code, params, error }: { code?: string; params?: unknown; error?: string }) {
+  if (!code || !Object.hasOwn(t.errors, code)) return error;
+  return (t.errors[code as ErrorCode] as (p: unknown) => string)(params);
+}
 
 async function req<T>(url: string, method = "GET", data?: unknown): Promise<T> {
   const res = await fetch(url, {
@@ -11,7 +19,7 @@ async function req<T>(url: string, method = "GET", data?: unknown): Promise<T> {
   });
   if (!res.ok) {
     if (res.status === 401 && !url.startsWith("/api/auth/")) window.dispatchEvent(new Event(UNAUTHORIZED));
-    throw new Error((await res.json().catch(() => ({}))).error ?? res.statusText);
+    throw new Error(errorText(await res.json().catch(() => ({}))) ?? res.statusText);
   }
   return res.json();
 }

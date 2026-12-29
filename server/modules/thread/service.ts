@@ -17,5 +17,5 @@ export async function writeNote(db: Db, { user, author }: Actor, taskId: number,
 
 export async function setBlockerResolved(db: Db, user: User, entryId: number, resolved: boolean) {
   await requireEntry(db, user, entryId, "editor");
-  if (!(await resolveBlocker(db, entryId, resolved))) throw notFound("Bloqueo no encontrado");
+  if (!(await resolveBlocker(db, entryId, resolved))) throw notFound("blockerNotFound");
 }

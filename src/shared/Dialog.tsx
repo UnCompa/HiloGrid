@@ -1,5 +1,6 @@
 import { type FormEvent, useEffect, useRef } from "react";
 import { leave } from "./motion";
+import { t } from "./i18n";
 
 type Props = {
   title: string;
@@ -45,7 +46,7 @@ export function Dialog({ title, confirmLabel, onClose, onConfirm, input, danger 
         <h3>{title}</h3>
         {input && <input name="value" type={input.type} aria-label={input.label} defaultValue={input.initial} maxLength={input.maxLength} />}
         <div className="dialog-actions">
-          <button type="button" className="ghost" onClick={dismiss}>Cancelar</button>
+          <button type="button" className="ghost" onClick={dismiss}>{t.common.cancel}</button>
           <button type="submit" className={danger ? "primary danger" : "primary"}>{confirmLabel}</button>
         </div>
       </form>

@@ -16,7 +16,7 @@ export const userRoutes = (store: Store) =>
       const { password, ...account } = newAccount(body);
       const password_hash = await hashPassword(password);
       const user = await store.tx(async (db) => {
-        if (await findByUsername(db, account.username)) throw badRequest("Ese usuario ya existe");
+        if (await findByUsername(db, account.username)) throw badRequest("userExists");
         return insertUser(db, { ...account, password_hash, is_admin: body.is_admin === true });
       });
       return c.json(user, 201);
@@ -24,17 +24,17 @@ export const userRoutes = (store: Store) =>
     .patch("/:id", async (c) => {
       const password_hash = await hashPassword(newPassword(await readBody(c)));
       const id = idParam(c);
-      if (!(await store.tx((db) => setPassword(db, id, password_hash)))) throw notFound("Usuario no encontrado");
+      if (!(await store.tx((db) => setPassword(db, id, password_hash)))) throw notFound("userNotFound");
       return c.json({ ok: true });
     })
     .delete("/:id", async (c) => {
       const id = idParam(c);
       // Impedir borrarse a uno mismo garantiza que siempre queda un administrador.
-      if (id === c.var.user.id) throw badRequest("No puedes eliminar tu propia cuenta");
+      if (id === c.var.user.id) throw badRequest("deleteSelf");
       await store.tx(async (db) => {
         // Se revalida aquí: dos administradores borrándose a la vez no deben dejar ninguno.
         if (!(await isAdmin(db, c.var.user.id))) throw forbidden();
-        if (!(await deleteUser(db, id))) throw notFound("Usuario no encontrado");
+        if (!(await deleteUser(db, id))) throw notFound("userNotFound");
       });
       return c.json({ ok: true });
     });

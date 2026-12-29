@@ -15,6 +15,7 @@ import { leave } from "../shared/motion";
 import { can, LIMITS, STATUSES, type User } from "../shared/types";
 import { useBoard } from "./useBoard";
 import { useKeyboardShortcuts } from "./useKeyboardShortcuts";
+import { t } from "../shared/i18n";
 
 export function App({ user }: { user: User }) {
   const board = useBoard();
@@ -96,10 +97,10 @@ export function App({ user }: { user: User }) {
   }, [hasTasks, user.id]);
 
   async function createTask(title: string) {
-    const t = await board.createTask(title, "todo");
-    if (!t) return; // se conserva lo escrito
+    const task = await board.createTask(title, "todo");
+    if (!task) return; // se conserva lo escrito
     setCreating(false);
-    open(t.id);
+    open(task.id);
   }
 
   return (
@@ -111,18 +112,18 @@ export function App({ user }: { user: User }) {
           <div className="empty">
             {loadError ? (
               <>
-                <p>No se pudo conectar con el servidor.</p>
-                <button type="button" className="primary" onClick={board.refresh}>Reintentar</button>
+                <p>{t.common.offline}</p>
+                <button type="button" className="primary" onClick={board.refresh}>{t.common.retry}</button>
               </>
             ) : (
-              <p>Cargando…</p>
+              <p>{t.common.loading}</p>
             )}
           </div>
         ) : !active ? (
           <div className="empty">
             <Logo />
-            <p>Crea tu primer proyecto para empezar.</p>
-            <NewProjectForm onCreate={board.createProject} placeholder="Nombre del proyecto" withButton />
+            <p>{t.project.first}</p>
+            <NewProjectForm onCreate={board.createProject} placeholder={t.project.name} withButton />
             <div className="mobile-only">{menu}</div>
           </div>
         ) : (
@@ -140,7 +141,7 @@ export function App({ user }: { user: User }) {
                   }}
                 >
                   {/* biome-ignore lint/a11y/noAutofocus: el campo aparece porque el usuario pidió crear */}
-                  <input name="title" autoFocus maxLength={LIMITS.title} placeholder="Título de la nueva tarea — Enter para crear, Esc para cancelar" aria-label="Título de la nueva tarea" />
+                  <input name="title" autoFocus maxLength={LIMITS.title} placeholder={t.board.quickPlaceholder} aria-label={t.board.quickLabel} />
                 </form>
               )}
             </header>

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "../shared/api";
 import { attempt } from "../shared/toast";
 import type { Project, Status, Task, TaskPatch } from "../shared/types";
+import { t } from "../shared/i18n";
 
 /** Estado y acceso a datos: proyectos, proyecto activo y sus tareas. */
 export function useBoard() {
@@ -14,7 +15,7 @@ export function useBoard() {
   activeRef.current = activeId;
 
   const loadProjects = useCallback(async () => {
-    const ok = await attempt("No se pudieron cargar los proyectos", async () => {
+    const ok = await attempt(t.project.loadFailed, async () => {
       const list = await api.projects();
       setProjects(list);
       setReady(true);
@@ -26,7 +27,7 @@ export function useBoard() {
   const loadTasks = useCallback(async () => {
     const id = activeRef.current;
     if (id === null) return setTasks([]);
-    await attempt("No se pudieron cargar las tareas", async () => {
+    await attempt(t.board.loadFailed, async () => {
       const list = await api.tasks(id);
       if (activeRef.current === id) setTasks(list); // descarta respuestas de un proyecto anterior
     });
@@ -69,38 +70,38 @@ export function useBoard() {
     refresh,
 
     createProject: (name: string) =>
-      attempt("No se pudo crear el proyecto", async () => {
+      attempt(t.project.createFailed, async () => {
         const p = await api.createProject(name);
         await loadProjects();
         setActiveId(p.id);
       }),
     async renameProject(id: number, name: string) {
-      await attempt("No se pudo renombrar", () => api.renameProject(id, name));
+      await attempt(t.project.renameFailed, () => api.renameProject(id, name));
       await loadProjects();
     },
     async deleteProject(id: number) {
-      const ok = await attempt("No se pudo eliminar el proyecto", () => api.deleteProject(id));
+      const ok = await attempt(t.project.deleteFailed, () => api.deleteProject(id));
       if (ok && activeRef.current === id) setActiveId(null);
       await loadProjects();
     },
 
     async createTask(title: string, status: Status = "todo") {
       let created: Task | null = null;
-      await attempt("No se pudo crear la tarea", async () => {
-        const t = await api.createTask(activeRef.current!, title, status);
-        created = t;
-        setTasks((ts) => [...ts, t]);
+      await attempt(t.board.createFailed, async () => {
+        const task = await api.createTask(activeRef.current!, title, status);
+        created = task;
+        setTasks((ts) => [...ts, task]);
       });
       loadProjects();
       return created as Task | null;
     },
     async updateTask(id: number, patch: TaskPatch) {
       setTasks((ts) => ts.map((t) => (t.id === id ? { ...t, ...patch } : t))); // optimista
-      await attempt("No se guardó el cambio", () => api.updateTask(id, patch));
+      await attempt(t.board.saveFailed, () => api.updateTask(id, patch));
       await refresh(); // si falló, esto deshace el cambio optimista
     },
     async removeTask(id: number) {
-      await attempt("No se pudo eliminar la tarea", () => api.deleteTask(id));
+      await attempt(t.board.deleteFailed, () => api.deleteTask(id));
       await refresh();
     },
   };

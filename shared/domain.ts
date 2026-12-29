@@ -10,21 +10,12 @@ export const PRIORITIES = [
   { key: "media", label: "Media", rank: 2 },
   { key: "baja", label: "Baja", rank: 1 },
 ] as const;
-export const TAGS = [
-  { key: "decision", label: "Decisión", plural: "Decisiones" },
-  { key: "blocker", label: "Bloqueo", plural: "Bloqueos" },
-  { key: "next", label: "Siguiente paso", plural: "Siguientes pasos" },
-] as const;
+export const TAG_KEYS = ["decision", "blocker", "next"] as const;
 
-/** Roles por proyecto, de menos a más permisos. */
-export const ROLES = [
-  { key: "viewer", label: "Lector" },
-  { key: "editor", label: "Editor" },
-  { key: "owner", label: "Propietario" },
-] as const;
+/** Roles por proyecto, de menos a más permisos. Sus nombres visibles están en src/shared/i18n. */
+export const ROLE_KEYS = ["viewer", "editor", "owner"] as const;
 
-export type Role = (typeof ROLES)[number]["key"];
-export const ROLE_KEYS = ROLES.map((r) => r.key) as [Role, ...Role[]];
+export type Role = (typeof ROLE_KEYS)[number];
 export const can = (role: Role, needed: Role) => ROLE_KEYS.indexOf(role) >= ROLE_KEYS.indexOf(needed);
 
 export type User = { id: number; username: string; name: string; is_admin: boolean };
@@ -36,11 +27,10 @@ export const DEFAULT_TOKEN_DAYS = 90;
 
 export type Status = (typeof STATUSES)[number]["key"];
 export type Priority = (typeof PRIORITIES)[number]["key"];
-export type Tag = (typeof TAGS)[number]["key"];
+export type Tag = (typeof TAG_KEYS)[number];
 
 export const STATUS_KEYS = STATUSES.map((s) => s.key) as [Status, ...Status[]];
 export const PRIORITY_KEYS = PRIORITIES.map((p) => p.key) as [Priority, ...Priority[]];
-export const TAG_KEYS = TAGS.map((t) => t.key) as [Tag, ...Tag[]];
 export const STATUS_LABEL = Object.fromEntries(STATUSES.map((s) => [s.key, s.label])) as Record<Status, string>;
 export const PRIORITY_LABEL = Object.fromEntries(PRIORITIES.map((p) => [p.key, p.label])) as Record<Priority, string>;
 

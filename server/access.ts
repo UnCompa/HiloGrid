@@ -20,7 +20,7 @@ export async function roleIn(db: Db, user: User, projectId: number, trashed = fa
 /** 404 si no es miembro (no revela que existe); 403 si su rol no alcanza. */
 export async function requireProject(db: Db, user: User, projectId: number, needed: Role = "viewer", trashed = false) {
   const role = await roleIn(db, user, projectId, trashed);
-  if (!role) throw notFound("Proyecto no encontrado");
+  if (!role) throw notFound("projectNotFound");
   if (!can(role, needed)) throw forbidden();
   return role;
 }
@@ -28,12 +28,12 @@ export async function requireProject(db: Db, user: User, projectId: number, need
 export async function requireTask(db: Db, user: User, taskId: number, needed: Role = "viewer", trashed = false) {
   const state = (trashed ? isNotNull : isNull)(tasks.deleted_at);
   const [task] = await db.select({ project_id: tasks.project_id }).from(tasks).where(and(eq(tasks.id, taskId), state));
-  if (!task || !(await roleIn(db, user, task.project_id))) throw notFound("Tarea no encontrada");
+  if (!task || !(await roleIn(db, user, task.project_id))) throw notFound("taskNotFound");
   await requireProject(db, user, task.project_id, needed);
 }
 
 export async function requireEntry(db: Db, user: User, entryId: number, needed: Role) {
   const [entry] = await db.select({ task_id: entries.task_id }).from(entries).where(eq(entries.id, entryId));
-  if (!entry) throw notFound("Bloqueo no encontrado");
+  if (!entry) throw notFound("blockerNotFound");
   await requireTask(db, user, entry.task_id, needed);
 }

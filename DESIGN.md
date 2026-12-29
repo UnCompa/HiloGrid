@@ -78,6 +78,10 @@ El color tiene significado y no decora:
 
 Claro, Oscuro o Sistema (predeterminado), desde el menú de usuario y la pantalla de acceso; se recuerda en `localStorage` (`hg.theme`). `public/theme.js` pone la clase `dark`, `color-scheme` y `theme-color` antes del primer pintado, sin script inline, y en Sistema sigue al SO. Al cambiar, el tema nuevo se revela en círculo desde la opción pulsada (View Transitions); sin soporte o con `prefers-reduced-motion` el cambio es instantáneo.
 
+### Idioma
+
+Selector en el menú de usuario y en la pantalla de acceso, junto al de tema. Ningún texto visible va suelto en un componente: sale de `src/shared/i18n`.
+
 ## Typography
 
 Geist para la interfaz. Geist Mono para datos: contadores, identificadores y atajos.

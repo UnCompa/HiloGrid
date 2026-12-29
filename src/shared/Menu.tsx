@@ -1,7 +1,7 @@
 // Desplegables de la app sobre Radix: teclado, foco y ARIA resueltos.
 // Sin <Portal>: el contenido queda dentro de su <dialog>, que si no lo taparía.
 import * as Dropdown from "@radix-ui/react-dropdown-menu";
-import type { ReactNode } from "react";
+import { Fragment, type ReactNode } from "react";
 import { IconArrow, IconCheck } from "./icons";
 import { cx } from "./lib";
 
@@ -14,14 +14,14 @@ type MenuProps = {
   label?: string;
   disabled?: boolean;
   align?: "start" | "end";
-  /** Sección final de elegir un valor. */
-  choice?: ChoiceProps<any>;
+  /** Secciones finales de elegir un valor. */
+  choices?: ChoiceProps<any>[];
 };
 
 const content = { className: "menu", sideOffset: 6, collisionPadding: 8 };
 
 /** Menú de acciones. */
-export function Menu({ trigger, items, className = "ghost small", label, disabled, align = "end", choice }: MenuProps) {
+export function Menu({ trigger, items, className = "ghost small", label, disabled, align = "end", choices }: MenuProps) {
   return (
     <Dropdown.Root modal={false}>
       <Dropdown.Trigger className={className} aria-label={label} title={label} disabled={disabled}>
@@ -35,12 +35,12 @@ export function Menu({ trigger, items, className = "ghost small", label, disable
             <span>{item.label}</span>
           </Dropdown.Item>
         ))}
-        {choice && (
-          <>
+        {choices?.map((choice) => (
+          <Fragment key={choice.label}>
             <Dropdown.Label className="menu-label">{choice.label}</Dropdown.Label>
             <Choice {...choice} />
-          </>
-        )}
+          </Fragment>
+        ))}
       </Dropdown.Content>
     </Dropdown.Root>
   );

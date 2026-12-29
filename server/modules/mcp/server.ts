@@ -2,6 +2,7 @@
 import { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import { LIMITS, PRIORITY_KEYS, STATUS_KEYS, TAG_KEYS, type User } from "../../../shared/domain";
+import { AGENT_SUFFIX } from "../../../shared/history";
 import type { Store } from "../../db";
 import { MAX_ID } from "../../http";
 import { publish } from "../events/bus";
@@ -29,7 +30,7 @@ export function mcpServer(store: Store, user: User) {
     },
   );
   // Deja claro en el hilo qué escribió un agente.
-  const actor = { user, author: `${user.name} (agente)` };
+  const actor = { user, author: `${user.name}${AGENT_SUFFIX}` };
   const written = (data: unknown) => {
     publish();
     return reply(data);

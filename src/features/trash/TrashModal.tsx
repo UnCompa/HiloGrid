@@ -6,8 +6,9 @@ import { Modal } from "../../shared/Modal";
 import { animateList } from "../../shared/motion";
 import { attempt } from "../../shared/toast";
 import type { Trash } from "../../shared/types";
+import { t } from "../../shared/i18n";
 
-type Item = { kind: "projects" | "tasks"; id: number; name: string; detail: string; deleted_at: string };
+type Item = { kind: "projects" | "tasks"; id: number; name: string; project_name?: string; deleted_at: string };
 
 export function TrashModal({ onClose }: { onClose: () => void }) {
   const [items, setItems] = useState<Item[] | null>(null);
@@ -15,11 +16,11 @@ export function TrashModal({ onClose }: { onClose: () => void }) {
 
   const load = useCallback(
     () =>
-      attempt("No se cargó la papelera", async () => {
+      attempt(t.trash.loadFailed, async () => {
         const { projects, tasks }: Trash = await api.trash();
         setItems([
-          ...projects.map((p) => ({ ...p, kind: "projects" as const, detail: "Proyecto" })),
-          ...tasks.map((t) => ({ ...t, kind: "tasks" as const, name: t.title, detail: `Tarea de ${t.project_name}` })),
+          ...projects.map((p) => ({ ...p, kind: "projects" as const })),
+          ...tasks.map((task) => ({ ...task, kind: "tasks" as const, name: task.title })),
         ]);
       }),
     [],
@@ -35,30 +36,30 @@ export function TrashModal({ onClose }: { onClose: () => void }) {
   }
 
   return (
-    <Modal title="Papelera" onClose={onClose}>
-      <p className="muted">Lo eliminado se guarda aquí, con sus hilos, hasta que lo elimines definitivamente.</p>
+    <Modal title={t.trash.title} onClose={onClose}>
+      <p className="muted">{t.trash.note}</p>
       <ul className="rows" ref={animateList}>
         {items?.map((item) => (
           <li key={`${item.kind}-${item.id}`}>
             <span>
-              {item.name} <span className="muted">· {item.detail} · {timeAgo(item.deleted_at)}</span>
+              {item.name} <span className="muted">· {item.kind === "projects" ? t.trash.project : t.trash.taskOf(item.project_name!)} · {timeAgo(item.deleted_at)}</span>
             </span>
             <span className="inline">
-              <button type="button" className="ghost small" aria-label={`Restaurar ${item.name}`} onClick={() => run("No se pudo restaurar", () => api.restore(item.kind, item.id))}>Restaurar</button>
-              <button type="button" className="ghost small" aria-label={`Eliminar definitivamente ${item.name}`} onClick={() => setPurging(item)}>Eliminar definitivamente</button>
+              <button type="button" className="ghost small" aria-label={t.trash.restoreLabel(item.name)} onClick={() => run(t.trash.restoreFailed, () => api.restore(item.kind, item.id))}>{t.trash.restore}</button>
+              <button type="button" className="ghost small" aria-label={t.trash.purgeLabel(item.name)} onClick={() => setPurging(item)}>{t.trash.purge}</button>
             </span>
           </li>
         ))}
       </ul>
-      {items?.length === 0 && <p className="muted">La papelera está vacía.</p>}
+      {items?.length === 0 && <p className="muted">{t.trash.empty}</p>}
 
       {purging && (
         <Dialog
-          title={`¿Eliminar definitivamente "${purging.name}"${purging.kind === "projects" ? " y todas sus tareas" : ""}? No se puede deshacer.`}
-          confirmLabel="Eliminar definitivamente"
+          title={(purging.kind === "projects" ? t.trash.purgeProject : t.trash.purgeTask)(purging.name)}
+          confirmLabel={t.trash.purge}
           danger
           onClose={() => setPurging(null)}
-          onConfirm={() => run("No se pudo eliminar", () => api.purge(purging.kind, purging.id))}
+          onConfirm={() => run(t.trash.purgeFailed, () => api.purge(purging.kind, purging.id))}
         />
       )}
     </Modal>

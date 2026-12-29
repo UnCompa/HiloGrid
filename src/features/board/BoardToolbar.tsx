@@ -3,6 +3,7 @@ import { cx } from "../../shared/lib";
 import { Picker } from "../../shared/Menu";
 import { Assignee } from "../../shared/parts";
 import type { Filters } from "./logic";
+import { t } from "../../shared/i18n";
 
 export type View = "grid" | "table";
 
@@ -22,27 +23,27 @@ export function BoardToolbar({ filters, onFilters, assignees, view, onView, onNe
     <div className="toolbar" data-tour="filters">
       <label className="search">
         <IconSearch />
-        <input value={filters.query} onChange={(e) => set({ query: e.target.value })} placeholder="Buscar tareas…" aria-label="Buscar" />
+        <input value={filters.query} onChange={(e) => set({ query: e.target.value })} placeholder={t.board.searchPlaceholder} aria-label={t.board.search} />
       </label>
       <Picker
-        label="Responsable"
+        label={t.board.assignee}
         value={filters.assignee}
         onChange={(assignee) => set({ assignee })}
         options={[
-          { value: "all", label: "Todos" },
-          { value: "none", label: "Sin asignar", icon: <Assignee name="" /> },
+          { value: "all", label: t.board.everyone },
+          { value: "none", label: t.common.unassigned, icon: <Assignee name="" /> },
           ...assignees.map((a) => ({ value: a, label: a, icon: <Assignee name={a} /> })),
         ]}
       />
       <button type="button" className={cx("pill", filters.onlyBlocked && "on")} aria-pressed={filters.onlyBlocked} onClick={() => set({ onlyBlocked: !filters.onlyBlocked })}>
-        Bloqueadas
+        {t.board.blocked}
       </button>
       <span className="spacer" />
-      <fieldset className="seg" aria-label="Vista" data-tour="view">
-        <button type="button" className={cx(view === "grid" && "on")} onClick={() => onView("grid")} aria-pressed={view === "grid"}><IconGrid />Grid</button>
-        <button type="button" className={cx(view === "table" && "on")} onClick={() => onView("table")} aria-pressed={view === "table"}><IconTable />Tabla</button>
+      <fieldset className="seg" aria-label={t.board.view} data-tour="view">
+        <button type="button" className={cx(view === "grid" && "on")} onClick={() => onView("grid")} aria-pressed={view === "grid"}><IconGrid />{t.board.grid}</button>
+        <button type="button" className={cx(view === "table" && "on")} onClick={() => onView("table")} aria-pressed={view === "table"}><IconTable />{t.board.table}</button>
       </fieldset>
-      {onNew && <button type="button" className="primary" data-tour="new" onClick={onNew}><IconPlus />Nueva <kbd>n</kbd></button>}
+      {onNew && <button type="button" className="primary" data-tour="new" onClick={onNew}><IconPlus />{t.board.newButton} <kbd>n</kbd></button>}
     </div>
   );
 }

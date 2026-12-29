@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { cx } from "../../shared/lib";
 import { TAG_ICON } from "../../shared/parts";
-import { LIMITS, type Tag, TAGS } from "../../shared/types";
+import { LIMITS, type Tag, TAG_KEYS } from "../../shared/types";
+import { t } from "../../shared/i18n";
 
 /** Caja de nota nueva. El texto solo se borra si el envío tuvo éxito. */
 export function Composer({ onSend }: { onSend: (text: string, tag: Tag | null) => Promise<boolean> }) {
@@ -26,8 +27,8 @@ export function Composer({ onSend }: { onSend: (text: string, tag: Tag | null) =
         value={draft}
         rows={2}
         maxLength={LIMITS.body}
-        aria-label="Nueva nota"
-        placeholder="Añade una nota o actualización…  (Enter envía · Shift+Enter nueva línea)"
+        aria-label={t.thread.newNote}
+        placeholder={t.thread.notePlaceholder}
         onChange={(e) => setDraft(e.target.value)}
         onKeyDown={(e) => {
           if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
@@ -37,16 +38,16 @@ export function Composer({ onSend }: { onSend: (text: string, tag: Tag | null) =
         }}
       />
       <div className="composer-row">
-        {TAGS.map((t) => {
-          const Icon = TAG_ICON[t.key];
+        {TAG_KEYS.map((key) => {
+          const Icon = TAG_ICON[key];
           return (
-            <button key={t.key} type="button" className={cx("pill tagpick", tag === t.key && "on")} aria-pressed={tag === t.key} onClick={() => setTag(tag === t.key ? null : t.key)}>
-              <Icon />{t.label}
+            <button key={key} type="button" className={cx("pill tagpick", tag === key && "on")} aria-pressed={tag === key} onClick={() => setTag(tag === key ? null : key)}>
+              <Icon />{t.tag[key]}
             </button>
           );
         })}
         <span className="spacer" />
-        <button type="button" className="primary" onClick={send} disabled={!draft.trim() || sending}>Enviar</button>
+        <button type="button" className="primary" onClick={send} disabled={!draft.trim() || sending}>{t.thread.send}</button>
       </div>
     </footer>
   );

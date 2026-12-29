@@ -4,12 +4,13 @@ import { IconClose, IconMore, IconTrash } from "../../shared/icons";
 import { cx } from "../../shared/lib";
 import { Menu } from "../../shared/Menu";
 import { animateList } from "../../shared/motion";
-import { type Tag, TAGS, type Task, type TaskPatch } from "../../shared/types";
+import { type Tag, TAG_KEYS, type Task, type TaskPatch } from "../../shared/types";
 import { Composer } from "./Composer";
 import { Dependencies } from "./Dependencies";
 import { EntryItem } from "./EntryItem";
 import { TaskFields } from "./TaskFields";
 import { useThread } from "./useThread";
+import { t } from "../../shared/i18n";
 
 type Props = {
   task: Task;
@@ -42,14 +43,14 @@ export function TaskThreadDrawer({ task, canEdit, tasks, assignees, onClose, onU
   const visible = filter === "all" ? entries : entries.filter((e) => e.tag === filter);
 
   return (
-    <aside className="drawer" aria-label="Hilo de la tarea">
+    <aside className="drawer" aria-label={t.thread.label}>
       <header className="drawer-head">
         <div className="drawer-top">
-          <span className="drawer-id">Hilo · #{task.id}</span>
+          <span className="drawer-id">{t.thread.id(task.id)}</span>
           {canEdit && (
-            <Menu className="icon-btn" label="Acciones de la tarea" trigger={<IconMore />} items={[{ label: "Eliminar tarea", icon: <IconTrash />, danger: true, onSelect: () => setDeleting(true) }]} />
+            <Menu className="icon-btn" label={t.thread.actions} trigger={<IconMore />} items={[{ label: t.thread.delete, icon: <IconTrash />, danger: true, onSelect: () => setDeleting(true) }]} />
           )}
-          <button type="button" className="icon-btn" onClick={onClose} title="Cerrar (Esc)" aria-label="Cerrar">
+          <button type="button" className="icon-btn" onClick={onClose} title={t.thread.closeHint} aria-label={t.common.close}>
             <IconClose />
           </button>
         </div>
@@ -57,13 +58,13 @@ export function TaskThreadDrawer({ task, canEdit, tasks, assignees, onClose, onU
         <Dependencies canEdit={canEdit} task={task} tasks={tasks} onUpdate={onUpdate} onOpenTask={onOpenTask} />
       </header>
 
-      <div className="filters-bar" role="tablist" aria-label="Filtrar hilo">
+      <div className="filters-bar" role="tablist" aria-label={t.thread.filter}>
         <button type="button" role="tab" aria-selected={filter === "all"} className={cx("pill", filter === "all" && "on")} onClick={() => setFilter("all")}>
-          Todo <span>{entries.length}</span>
+          {t.thread.all} <span>{entries.length}</span>
         </button>
-        {TAGS.map((t) => (
-          <button type="button" key={t.key} role="tab" aria-selected={filter === t.key} className={cx("pill", filter === t.key && "on")} onClick={() => setFilter(t.key)}>
-            {t.plural} <span>{counts[t.key]}</span>
+        {TAG_KEYS.map((key) => (
+          <button type="button" key={key} role="tab" aria-selected={filter === key} className={cx("pill", filter === key && "on")} onClick={() => setFilter(key)}>
+            {t.tagPlural[key]} <span>{counts[key]}</span>
           </button>
         ))}
       </div>
@@ -74,15 +75,15 @@ export function TaskThreadDrawer({ task, canEdit, tasks, assignees, onClose, onU
         </ol>
         {!visible.length && (
           <p className="thread-empty">
-            {filter === "all" ? "El hilo está vacío." : `Sin ${TAGS.find((t) => t.key === filter)!.plural.toLowerCase()} registrados.`}
+            {filter === "all" ? t.thread.empty : t.thread.emptyTag[filter]}
           </p>
         )}
       </div>
 
       {/* key: cada tarea tiene su propio borrador */}
-      {canEdit ? <Composer key={task.id} onSend={addNote} /> : <p className="read-only">Tienes acceso de solo lectura.</p>}
+      {canEdit ? <Composer key={task.id} onSend={addNote} /> : <p className="read-only">{t.thread.readOnly}</p>}
 
-      {deleting && <Dialog title={`¿Enviar "${task.title}" a la papelera?`} confirmLabel="Enviar a la papelera" danger onClose={() => setDeleting(false)} onConfirm={() => onRemove(task.id)} />}
+      {deleting && <Dialog title={t.thread.trashTitle(task.title)} confirmLabel={t.project.toTrash} danger onClose={() => setDeleting(false)} onConfirm={() => onRemove(task.id)} />}
     </aside>
   );
 }

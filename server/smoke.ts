@@ -113,6 +113,10 @@ assert.deepEqual((await call("GET", `/api/projects/${p.id}/tasks`)).json[0].deps
 await call("DELETE", `/api/projects/${p.id}`);
 assert.equal((await call("GET", "/api/projects")).json.length, 2);
 
+// Los errores llevan un código estable para traducirlos, además del texto en español
+assert.deepEqual((await call("POST", "/api/projects", { name: "x".repeat(201) })).json, { error: "name: máximo 200 caracteres", code: "tooLong", params: { field: "name", max: 200 } });
+assert.deepEqual((await call("GET", "/api/tasks/999999/thread")).json, { error: "Tarea no encontrada", code: "taskNotFound" });
+
 // Robustez: tipo de contenido, tamaño, tipos, ciclos y recursos inexistentes
 const raw = (body: string, type: string) => app.request("/api/auth/login", { method: "POST", headers: { "Content-Type": type }, body });
 assert.equal((await raw('{"username":"x"}', "text/plain")).status, 415, "bloquea formularios de otra web");

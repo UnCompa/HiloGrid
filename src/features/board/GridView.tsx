@@ -4,6 +4,7 @@ import { animateList } from "../../shared/motion";
 import { STATUSES, type Status, type Task } from "../../shared/types";
 import type { Rel } from "./logic";
 import { TaskCard } from "./TaskCard";
+import { t } from "../../shared/i18n";
 
 type Props = {
   tasks: Task[];
@@ -22,7 +23,7 @@ export function GridView({ tasks, focusId, canEdit, openId, relOf, onOpen, onHov
   return (
     <div className="board" data-tour="board">
       {STATUSES.map((col) => {
-        const items = tasks.filter((t) => t.status === col.key);
+        const items = tasks.filter((task) => task.status === col.key);
         return (
           // biome-ignore lint/a11y/noStaticElementInteractions: zona de soltar; desde teclado el estado se cambia en el panel
           <section
@@ -38,29 +39,29 @@ export function GridView({ tasks, focusId, canEdit, openId, relOf, onOpen, onHov
             onDrop={(e) => {
               setOver(null);
               const id = Number(e.dataTransfer.getData("text/plain"));
-              const t = tasks.find((x) => x.id === id);
-              if (t && t.status !== col.key) onMove(id, col.key);
+              const task = tasks.find((x) => x.id === id);
+              if (task && task.status !== col.key) onMove(id, col.key);
             }}
           >
             <h3>
               <span className={`dot dot-${col.key}`} />
-              {col.label}
+              {t.status[col.key]}
               <span className="count">{items.length}</span>
             </h3>
             <div className="column-body" ref={animateList}>
-              {items.map((t) => (
+              {items.map((task) => (
                 <TaskCard
-                  key={t.id}
-                  task={t}
-                  rel={relOf(t.id)}
+                  key={task.id}
+                  task={task}
+                  rel={relOf(task.id)}
                   canEdit={canEdit}
-                  focused={focusId === t.id}
-                  open={openId === t.id}
+                  focused={focusId === task.id}
+                  open={openId === task.id}
                   onOpen={onOpen}
                   onHover={onHover}
                 />
               ))}
-              {!items.length && <div className="column-empty">Sin tareas</div>}
+              {!items.length && <div className="column-empty">{t.board.noTasks}</div>}
             </div>
           </section>
         );

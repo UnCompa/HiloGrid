@@ -4,6 +4,7 @@ import { cx } from "../../shared/lib";
 import { animateList } from "../../shared/motion";
 import type { Project } from "../../shared/types";
 import { NewProjectForm } from "./NewProjectForm";
+import { t } from "../../shared/i18n";
 
 type Props = {
   menu: ReactNode;
@@ -18,7 +19,7 @@ export function Sidebar({ menu, projects, activeId, onSelect, onCreate }: Props)
     <aside className="sidebar">
       <Logo />
       <nav data-tour="projects">
-        <div className="side-label">Proyectos</div>
+        <div className="side-label">{t.project.projects}</div>
         <ul ref={animateList}>
           {projects.map((p) => (
             <li key={p.id}>
@@ -31,10 +32,10 @@ export function Sidebar({ menu, projects, activeId, onSelect, onCreate }: Props)
           ))}
         </ul>
       </nav>
-      <NewProjectForm onCreate={onCreate} placeholder="Nuevo proyecto…" />
+      <NewProjectForm onCreate={onCreate} placeholder={t.project.newProjectPlaceholder} />
       {menu}
       <div className="shortcuts">
-        <kbd>j</kbd><kbd>k</kbd> mover · <kbd>Enter</kbd> abrir · <kbd>n</kbd> nueva · <kbd>Esc</kbd> cerrar
+        <kbd>j</kbd><kbd>k</kbd> {t.shortcuts.move} · <kbd>Enter</kbd> {t.shortcuts.open} · <kbd>n</kbd> {t.shortcuts.new} · <kbd>Esc</kbd> {t.shortcuts.close}
       </div>
     </aside>
   );

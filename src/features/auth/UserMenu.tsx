@@ -9,15 +9,17 @@ import type { User } from "../../shared/types";
 import { TrashModal } from "../trash/TrashModal";
 import { AccountModal } from "./AccountModal";
 import { UsersModal } from "./UsersModal";
+import { t, useLangChoice } from "../../shared/i18n";
 
 export function UserMenu({ user, onTour }: { user: User; onTour: () => void }) {
   const [open, setOpen] = useState<"account" | "users" | "trash" | null>(null);
   const close = () => setOpen(null);
   const theme = useThemeChoice();
+  const language = useLangChoice();
 
   async function logout() {
     // El mismo evento que una sesión caducada: Root vuelve a la pantalla de acceso.
-    if (await attempt("No se cerró la sesión", api.logout)) window.dispatchEvent(new Event(UNAUTHORIZED));
+    if (await attempt(t.auth.logoutFailed, api.logout)) window.dispatchEvent(new Event(UNAUTHORIZED));
   }
 
   return (
@@ -25,8 +27,8 @@ export function UserMenu({ user, onTour }: { user: User; onTour: () => void }) {
       <Menu
         className="user-trigger"
         align="start"
-        label="Menú de usuario"
-        choice={theme}
+        label={t.userMenu.label}
+        choices={[theme, language]}
         trigger={
           <>
             <Assignee name={user.name} showName />
@@ -34,11 +36,11 @@ export function UserMenu({ user, onTour }: { user: User; onTour: () => void }) {
           </>
         }
         items={[
-          { label: "Cuenta y agentes", icon: <IconAccount />, onSelect: () => setOpen("account") },
-          ...(user.is_admin ? [{ label: "Usuarios", icon: <IconMembers />, onSelect: () => setOpen("users") }] : []),
-          { label: "Papelera", icon: <IconTrash />, onSelect: () => setOpen("trash") },
-          { label: "Ver tutorial", icon: <IconHelp />, onSelect: onTour },
-          { label: "Salir", icon: <IconLogout />, onSelect: logout },
+          { label: t.userMenu.account, icon: <IconAccount />, onSelect: () => setOpen("account") },
+          ...(user.is_admin ? [{ label: t.userMenu.users, icon: <IconMembers />, onSelect: () => setOpen("users") }] : []),
+          { label: t.userMenu.trash, icon: <IconTrash />, onSelect: () => setOpen("trash") },
+          { label: t.userMenu.tour, icon: <IconHelp />, onSelect: onTour },
+          { label: t.userMenu.logout, icon: <IconLogout />, onSelect: logout },
         ]}
       />
       {open === "account" && <AccountModal onClose={close} />}

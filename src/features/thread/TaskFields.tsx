@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Picker } from "../../shared/Menu";
 import { PriorityTag } from "../../shared/parts";
 import { LIMITS, PRIORITIES, STATUSES, type Task, type TaskPatch } from "../../shared/types";
+import { t } from "../../shared/i18n";
 
 type Props = { task: Task; canEdit: boolean; assignees: string[]; onUpdate: (id: number, patch: TaskPatch) => void };
 
@@ -16,9 +17,9 @@ export function TaskFields({ task, canEdit, assignees, onUpdate }: Props) {
   }, [task.id, task.title, task.description]);
 
   const commitTitle = () => {
-    const t = title.trim();
-    if (!t) setTitle(task.title);
-    else if (t !== task.title) onUpdate(task.id, { title: t });
+    const next = title.trim();
+    if (!next) setTitle(task.title);
+    else if (next !== task.title) onUpdate(task.id, { title: next });
   };
 
   return (
@@ -30,36 +31,36 @@ export function TaskFields({ task, canEdit, assignees, onUpdate }: Props) {
           onChange={(e) => setTitle(e.target.value)}
           onBlur={commitTitle}
           onKeyDown={(e) => e.key === "Enter" && (e.target as HTMLInputElement).blur()}
-          aria-label="Título"
+          aria-label={t.thread.title}
         />
 
         <div className="fields">
           <div className="field">
-            Estado
+            {t.thread.status}
             <Picker
-              label="Estado"
+              label={t.thread.status}
               value={task.status}
               onChange={(status) => onUpdate(task.id, { status })}
-              options={STATUSES.map((s) => ({ value: s.key, label: s.label, icon: <span className={`dot dot-${s.key}`} /> }))}
+              options={STATUSES.map((s) => ({ value: s.key, label: t.status[s.key], icon: <span className={`dot dot-${s.key}`} /> }))}
             />
           </div>
           <div className="field">
-            Prioridad
+            {t.thread.priority}
             <Picker
-              label="Prioridad"
+              label={t.thread.priority}
               value={task.priority}
               onChange={(priority) => onUpdate(task.id, { priority })}
-              options={PRIORITIES.map((p) => ({ value: p.key, label: p.label, icon: <PriorityTag priority={p.key} iconOnly /> }))}
+              options={PRIORITIES.map((p) => ({ value: p.key, label: t.priority[p.key], icon: <PriorityTag priority={p.key} iconOnly /> }))}
             />
           </div>
           <label>
-            Responsable
+            {t.thread.assignee}
             <input
               key={task.id + task.assignee}
               list="assignees"
               maxLength={LIMITS.person}
               defaultValue={task.assignee}
-              placeholder="Sin asignar"
+              placeholder={t.common.unassigned}
               onBlur={(e) => e.target.value.trim() !== task.assignee && onUpdate(task.id, { assignee: e.target.value.trim() })}
               onKeyDown={(e) => e.key === "Enter" && (e.target as HTMLInputElement).blur()}
             />
@@ -70,10 +71,10 @@ export function TaskFields({ task, canEdit, assignees, onUpdate }: Props) {
         <textarea
           className="desc"
           maxLength={LIMITS.description}
-          aria-label="Descripción"
+          aria-label={t.thread.description}
           rows={2}
           value={desc}
-          placeholder="Descripción breve…"
+          placeholder={t.thread.descriptionPlaceholder}
           onChange={(e) => setDesc(e.target.value)}
           onBlur={() => desc !== task.description && onUpdate(task.id, { description: desc })}
         />
