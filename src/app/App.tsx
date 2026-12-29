@@ -5,12 +5,14 @@ import { GridView } from "../features/board/GridView";
 import { assigneeKey, filterTasks, NO_FILTERS, relationMap, type Sort, type SortKey, sortTasks } from "../features/board/logic";
 import { TableView } from "../features/board/TableView";
 import { CommandPalette, PaletteButton } from "../features/palette/CommandPalette";
+import { Inbox, UnreadBadge } from "../features/inbox/Inbox";
+import { useNotifications } from "../features/inbox/useNotifications";
 import { NewProjectForm } from "../features/projects/NewProjectForm";
 import { ProjectHeader } from "../features/projects/ProjectHeader";
 import { Sidebar } from "../features/projects/Sidebar";
 import { TaskThreadDrawer } from "../features/thread/TaskThreadDrawer";
 import { startTour, tourSeen } from "../features/tour/tour";
-import { IconMine, IconOverview } from "../shared/icons";
+import { IconInbox, IconMine, IconOverview } from "../shared/icons";
 import { Logo } from "../shared/Logo";
 import { cx } from "../shared/lib";
 import { leave } from "../shared/motion";
@@ -27,6 +29,7 @@ export function App({ user }: { user: User }) {
   const { ready, loadError, projects, activeId, tasks } = board;
   const active = projects.find((p) => p.id === activeId);
   const canEdit = !!active && can(active.role, "editor");
+  const inbox = useNotifications(projects);
   const tour = () => {
     setPage(null); // el recorrido señala el tablero
     setTimeout(startTour, 100, user.id);
@@ -41,7 +44,7 @@ export function App({ user }: { user: User }) {
       {userMenu}
     </>
   );
-  const [page, setPage] = useState<"overview" | "mine" | null>(null); // null = tablero
+  const [page, setPage] = useState<"overview" | "mine" | "inbox" | null>(null); // null = tablero
   const pendingTask = useRef<number | null>(null); // tarea a abrir cuando cambie el proyecto
 
   const [view, setView] = useState<View>(() => (localStorage.getItem("hg.view") as View) || "grid");
@@ -94,7 +97,7 @@ export function App({ user }: { user: User }) {
   const onSort = (key: SortKey) =>
     setSort((s) => (s.key === key ? { key, dir: s.dir === "asc" ? "desc" : "asc" } : { key, dir: key === "title" || key === "assignee" ? "asc" : "desc" }));
 
-  const showPage = (next: "overview" | "mine") =>
+  const showPage = (next: "overview" | "mine" | "inbox") =>
     closeDrawer(() => {
       setCreating(false);
       setPage(next);
@@ -110,10 +113,16 @@ export function App({ user }: { user: User }) {
       board.setActiveId(projectId);
     }
   };
-  const pageButton = (key: "overview" | "mine", className: string) => (
+  const pages = {
+    overview: { icon: <IconOverview />, title: t.overview.title },
+    mine: { icon: <IconMine />, title: t.mine.title },
+    inbox: { icon: <IconInbox />, title: t.inbox.title },
+  };
+  const pageButton = (key: keyof typeof pages, className: string) => (
     <button type="button" className={cx(className, page === key && "active")} aria-current={page === key ? "page" : undefined} onClick={() => showPage(key)}>
-      {key === "mine" ? <IconMine /> : <IconOverview />}
-      {key === "mine" ? t.mine.title : t.overview.title}
+      {pages[key].icon}
+      {pages[key].title}
+      {key === "inbox" && <UnreadBadge count={inbox.unread} />}
     </button>
   );
 
@@ -162,6 +171,7 @@ export function App({ user }: { user: User }) {
             {searchButton}
             {pageButton("overview", "overview-link")}
             {pageButton("mine", "overview-link")}
+            {pageButton("inbox", "overview-link")}
           </div>
         }
         projects={projects}
@@ -189,6 +199,8 @@ export function App({ user }: { user: User }) {
             <NewProjectForm onCreate={board.createProject} placeholder={t.project.name} withButton />
             <div className="mobile-only">{menu}</div>
           </div>
+        ) : page === "inbox" ? (
+          <Inbox inbox={inbox} menu={menu} onOpen={(id, taskId) => goTo(id || undefined, taskId)} />
         ) : page === "mine" ? (
           <Suspense>
             <MyTasks projects={projects} menu={menu} onOpen={(id, taskId) => goTo(id || undefined, taskId)} />
@@ -203,6 +215,7 @@ export function App({ user }: { user: User }) {
               <div className="mobile-only page-entries">
                 {pageButton("overview", "ghost")}
                 {pageButton("mine", "ghost")}
+                {pageButton("inbox", "ghost")}
               </div>
               <ProjectHeader menu={menu} project={active} projects={projects} onSelect={board.setActiveId} onRename={board.renameProject} onDelete={board.deleteProject} />
               <BoardToolbar filters={filters} onFilters={setFilters} assignees={assignees} view={view} onView={setView} onNew={canEdit ? () => setCreating(true) : undefined} />
@@ -273,6 +286,8 @@ export function App({ user }: { user: User }) {
         }
         onOverview={() => showPage("overview")}
         onMine={() => showPage("mine")}
+        onInbox={() => showPage("inbox")}
+        unread={inbox.unread}
         onGo={(projectId, taskId) => {
           delete drawer()?.dataset.closing;
           goTo(projectId, taskId);

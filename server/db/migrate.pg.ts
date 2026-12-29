@@ -58,6 +58,18 @@ export const PG_SCHEMA = [
   // ---------- Papelera ----------
   "ALTER TABLE projects ADD COLUMN IF NOT EXISTS deleted_at TEXT",
   "ALTER TABLE tasks ADD COLUMN IF NOT EXISTS deleted_at TEXT",
+  // ---------- Notificaciones ----------
+  `CREATE TABLE IF NOT EXISTS notifications (
+    ${id},
+    user_id ${ref("users")},
+    task_id ${ref("tasks")},
+    entry_id INTEGER REFERENCES entries(id) ON DELETE CASCADE,
+    kind TEXT NOT NULL CHECK (kind IN ('mention','assigned')),
+    actor TEXT NOT NULL,
+    read_at TEXT,
+    created_at TEXT NOT NULL
+  )`,
+  "CREATE INDEX IF NOT EXISTS idx_notifications_user ON notifications (user_id, id)",
   // ---------- Webhook de GitHub ----------
   `CREATE TABLE IF NOT EXISTS webhooks (project_id INTEGER PRIMARY KEY REFERENCES projects(id) ON DELETE CASCADE, secret TEXT NOT NULL, created_at TEXT NOT NULL)`,
   `CREATE TABLE IF NOT EXISTS webhook_refs (task_id ${ref("tasks")}, ref TEXT NOT NULL, PRIMARY KEY (task_id, ref))`,

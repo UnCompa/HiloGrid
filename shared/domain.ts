@@ -68,6 +68,23 @@ export type Entry = {
   created_at: string;
 };
 
+export const NOTIFICATION_KINDS = ["mention", "assigned"] as const;
+/** Avisos que se guardan por usuario; los más antiguos se borran. */
+export const MAX_NOTIFICATIONS = 100;
+export type Notification = {
+  id: number;
+  kind: (typeof NOTIFICATION_KINDS)[number];
+  actor: string;
+  task_id: number;
+  task_title: string;
+  project_id: number;
+  project_name: string;
+  /** Comienzo de la nota; null en las asignaciones. */
+  excerpt: string | null;
+  read_at: string | null;
+  created_at: string;
+};
+
 /** Lo que el usuario puede restaurar o eliminar para siempre. */
 export type Trash = {
   projects: { id: number; name: string; deleted_at: string }[];

@@ -494,6 +494,112 @@ if (!serverUrl) {
   }
 }
 
+// ---------- Menciones y notificaciones ----------
+{
+  const person = async (username: string, name: string) => {
+    const { id } = (await call("POST", "/api/users", { username, name, password: "secreto123" })).json;
+    const as = client();
+    await as("POST", "/api/auth/login", { username, password: "secreto123" });
+    return { id: id as number, as };
+  };
+  const [ines, noa] = [await person("ines", "Inés"), await person("noa.b", "Noa")];
+  const list = async (who = ines.as) => (await who("GET", "/api/notifications")).json as any[];
+  const kinds = async (who = ines.as) => (await list(who)).map((n) => [n.kind, n.read_at !== null]);
+  const pid = (await call("POST", "/api/projects", { name: "Avisos" })).json.id;
+  const role = (username: string) => call("PUT", `/api/projects/${pid}/members`, { username, role: "editor" });
+  const make = async (title: string, extra = {}) => (await call("POST", `/api/projects/${pid}/tasks`, { title, ...extra })).json.id as number;
+  const task = await make("hablada");
+  const note = (body: string, who = call) => who("POST", `/api/tasks/${task}/thread`, { body });
+
+  await note("@ines aún no es miembro");
+  assert.deepEqual(await list(), [], "quien no tiene acceso no recibe nada");
+  await role("ines");
+  await role("noa.b");
+  await note("ines@ines.com y @inesita no cuentan");
+  await note("yo mismo: @ines", ines.as);
+  assert.deepEqual(await list(), [], "ni correos ni a uno mismo");
+  await note("hola @INES y @noa.b. y otra vez @ines");
+  const [first] = await list();
+  assert.deepEqual(
+    [first.kind, first.actor, first.task_id, first.task_title, first.project_name, first.excerpt, first.read_at],
+    ["mention", "Admin", task, "hablada", "Avisos", "hola @INES y @noa.b. y otra vez @ines", null],
+  );
+  assert.equal((await list()).length, 1, "una por nota aunque se repita");
+  assert.equal((await list(noa.as)).length, 1);
+
+  // Asignaciones: a otro sí, a uno mismo no, y sin acumular al reasignar
+  await call("PATCH", `/api/tasks/${task}`, { assignee_id: ines.id });
+  await call("PATCH", `/api/tasks/${task}`, { assignee_id: null });
+  await call("PATCH", `/api/tasks/${task}`, { assignee_id: ines.id });
+  await ines.as("POST", `/api/projects/${pid}/tasks`, { title: "propia", assignee_id: ines.id });
+  assert.deepEqual(await kinds(), [["assigned", false], ["mention", false]]);
+  await make("nueva", { assignee_id: ines.id });
+  assert.equal((await list()).length, 3);
+
+  // Por MCP
+  const { token } = (await call("POST", "/api/auth/tokens", { name: "avisos" })).json;
+  const mcp = async (name: string, args: object) =>
+    app.request("/mcp", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Accept: "application/json, text/event-stream", Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name, arguments: args } }),
+    });
+  await mcp("add_note", { task_id: task, body: "@ines, desde el agente" });
+  await mcp("create_task", { project_id: pid, title: "del agente", assignee_id: noa.id });
+  assert.equal((await list())[0].actor, "Admin (agente)");
+  assert.deepEqual((await list(noa.as))[0].kind, "assigned");
+
+  // El webhook de GitHub no avisa a nadie
+  const { secret } = (await call("POST", `/api/projects/${pid}/webhook`, {})).json;
+  const payload = JSON.stringify({ repository: { full_name: "o/r" }, commits: [{ id: "a".repeat(40), message: `@ines HG-${task}`, url: "https://github.com/o/r/c", author: { username: "x" } }] });
+  const count = (await list()).length;
+  const hook = await app.request(`/api/webhooks/github/${pid}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "X-GitHub-Event": "push", "X-Hub-Signature-256": `sha256=${createHmac("sha256", secret).update(payload).digest("hex")}` },
+    body: payload,
+  });
+  assert.equal(((await hook.json()) as any).added, 1);
+  assert.equal((await list()).length, count);
+
+  // Cada uno marca solo las suyas
+  const mine = (await list())[0].id;
+  assert.equal((await noa.as("POST", `/api/notifications/${mine}/read`, {})).status, 404);
+  assert.equal((await ines.as("POST", `/api/notifications/${mine}/read`, {})).status, 200);
+  assert.deepEqual((await list()).map((n) => n.read_at !== null), [true, false, false, false]);
+  await noa.as("POST", "/api/notifications/read", {});
+  assert.ok((await list(noa.as)).every((n) => n.read_at));
+  assert.equal((await list()).filter((n) => !n.read_at).length, 3, "las ajenas no se tocan");
+  await ines.as("POST", "/api/notifications/read", {});
+  assert.ok((await list()).every((n) => n.read_at));
+  assert.equal((await client()("GET", "/api/notifications")).status, 401);
+
+  // Se comprueba al leer: papelera y pérdida de acceso
+  const all = await list();
+  await call("DELETE", `/api/tasks/${task}`);
+  assert.deepEqual((await list()).map((n) => n.task_title), ["nueva"]);
+  await call("POST", `/api/trash/tasks/${task}/restore`, {});
+  await call("DELETE", `/api/projects/${pid}`);
+  assert.deepEqual(await list(), []);
+  await call("POST", `/api/trash/projects/${pid}/restore`, {});
+  assert.deepEqual(await list(), all);
+  await call("DELETE", `/api/projects/${pid}/members/${ines.id}`);
+  assert.deepEqual(await list(), []);
+  await role("ines");
+
+  // Acotado: se conservan las 100 más recientes
+  for (let i = 0; i < 101; i++) await note(`@ines ${i}`);
+  const capped = await list();
+  assert.deepEqual([capped.length, capped[0].excerpt, capped.at(-1).excerpt], [100, "@ines 100", "@ines 1"]);
+
+  // Purgar arrastra los avisos; borrar el usuario también
+  await call("DELETE", `/api/tasks/${task}`);
+  await call("DELETE", `/api/trash/tasks/${task}`);
+  assert.ok((await list()).every((n) => n.task_id !== task));
+  await call("DELETE", `/api/projects/${pid}`);
+  await call("DELETE", `/api/trash/projects/${pid}`);
+  for (const id of [ines.id, noa.id]) await call("DELETE", `/api/users/${id}`);
+}
+
 // ---------- Permisos ----------
 assert.equal((await call("POST", "/api/users", { username: "eva", name: "Eva", password: "corta" })).status, 400);
 const eva = (await call("POST", "/api/users", { username: "eva", name: "Eva", password: "secreto123" })).json;

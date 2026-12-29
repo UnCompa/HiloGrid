@@ -122,6 +122,10 @@ claude mcp add --transport http hilogrid http://localhost:3000/mcp --header "Aut
 
 El agente puede listar proyectos y tareas, leer hilos, crear y editar tareas, añadir notas y resolver bloqueos, con **tus** permisos. No puede borrar. Lo que escribe aparece firmado como «Tu nombre (agente)».
 
+## Menciones y notificaciones
+
+Escribe `@usuario` en una nota del hilo (la lista de sugerencias aparece al teclear) para avisar a un miembro del proyecto o a un administrador. **Notificaciones** reúne menciones y asignaciones, también las hechas por agentes; se guardan las 100 más recientes por usuario y todo queda dentro de la app, sin correo.
+
 ## GitHub
 
 Los commits y pull requests que mencionan una tarea como `HG-12` (el número que muestra su hilo; `#12` chocaría con los issues de GitHub) aparecen solos en ese hilo. No hacen falta tokens de GitHub ni conexiones salientes: es un webhook entrante.
@@ -197,6 +201,7 @@ Las rutas requieren sesión (salvo `/api/auth/status`, `setup` y `login`) y devu
 | `PATCH/DELETE /api/tasks/:id`    | Editar (título, estado, prioridad, responsable, `deps`) o enviar a la papelera |
 | `GET /api/trash` · `POST /api/trash/{projects,tasks}/:id/restore` · `DELETE /api/trash/{projects,tasks}/:id` | Papelera: listar, restaurar o eliminar definitivamente |
 | `GET/POST /api/tasks/:id/thread` | Leer o añadir una nota al hilo (`tag`: `decision`, `blocker`, `next`) |
+| `GET /api/notifications` · `POST /api/notifications/read` · `POST /api/notifications/:id/read` | Tus notificaciones; marcar todas o una como leídas |
 | `PATCH /api/entries/:id`         | Marcar un bloqueo como resuelto (`{ "resolved": true }`) |
 | `GET/POST/DELETE /api/projects/:id/webhook` | Webhook de GitHub: estado, generar o rotar el secreto, revocar (propietario) |
 | `POST /api/webhooks/github/:id`  | Entrada de GitHub: sin sesión, autenticada por firma HMAC, máximo 1 MB |

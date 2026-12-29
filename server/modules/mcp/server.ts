@@ -75,7 +75,7 @@ export function mcpServer(store: Store, user: User) {
   server.registerTool(
     "add_note",
     {
-      description: "Añade una nota al hilo de una tarea.",
+      description: "Añade una nota al hilo de una tarea. `@usuario` (ver list_assignees) avisa a esa persona.",
       inputSchema: z.object({ task_id: id, body: z.string().trim().min(1).max(LIMITS.body), tag: z.enum(TAG_KEYS).optional() }),
     },
     async ({ task_id, body, tag }) => written(await store.tx((db) => writeNote(db, actor, task_id, body, tag ?? null))),

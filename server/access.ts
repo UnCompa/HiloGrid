@@ -30,6 +30,7 @@ export async function requireTask(db: Db, user: User, taskId: number, needed: Ro
   const [task] = await db.select({ project_id: tasks.project_id }).from(tasks).where(and(eq(tasks.id, taskId), state));
   if (!task || !(await roleIn(db, user, task.project_id))) throw notFound("taskNotFound");
   await requireProject(db, user, task.project_id, needed);
+  return task.project_id;
 }
 
 export async function requireEntry(db: Db, user: User, entryId: number, needed: Role) {

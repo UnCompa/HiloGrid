@@ -1,7 +1,7 @@
 import { type ReactNode, useEffect, useId, useRef, useState } from "react";
 import { api } from "../../shared/api";
 import { t, useLangChoice } from "../../shared/i18n";
-import { IconAccount, IconClose, IconGrid, IconHelp, IconLogout, IconMembers, IconMine, IconOverview, IconPlus, IconSearch, IconTable, IconTrash } from "../../shared/icons";
+import { IconAccount, IconClose, IconGrid, IconHelp, IconInbox, IconLogout, IconMembers, IconMine, IconOverview, IconPlus, IconSearch, IconTable, IconTrash } from "../../shared/icons";
 import { cx } from "../../shared/lib";
 import { leave } from "../../shared/motion";
 import { useThemeChoice } from "../../shared/themeOptions";
@@ -29,6 +29,8 @@ type Props = {
   onNew?: () => void;
   onOverview: () => void;
   onMine: () => void;
+  onInbox: () => void;
+  unread: number;
   onGo: (projectId: number, taskId?: number) => void;
   onTour: () => void;
 };
@@ -74,7 +76,7 @@ export function CommandPalette(props: Props) {
 
 type Found = Awaited<ReturnType<typeof api.searchTasks>>;
 
-function Palette({ onOpenChange, onModal, user, projects, view, onView, onNew, onOverview, onMine, onGo, onTour }: Props & { onModal: (modal: "account" | "users" | "trash") => void }) {
+function Palette({ onOpenChange, onModal, user, projects, view, onView, onNew, onOverview, onMine, onInbox, unread, onGo, onTour }: Props & { onModal: (modal: "account" | "users" | "trash") => void }) {
   const ref = useRef<HTMLDialogElement>(null);
   const chosen = useRef<() => void>(undefined);
   const [query, setQuery] = useState("");
@@ -100,6 +102,7 @@ function Palette({ onOpenChange, onModal, user, projects, view, onView, onNew, o
     ...(onNew ? [{ id: "new", label: t.palette.newTask, icon: <IconPlus />, run: onNew }] : []),
     { id: "overview", label: t.overview.title, icon: <IconOverview />, run: onOverview },
     { id: "mine", label: t.mine.title, icon: <IconMine />, run: onMine },
+    { id: "inbox", label: t.inbox.title, icon: <IconInbox />, hint: unread ? t.inbox.unread(unread) : undefined, run: onInbox },
     ...(["grid", "table"] as const)
       .filter((v) => v !== view)
       .map((v) => ({ id: `view-${v}`, label: `${t.board.view}: ${t.board[v]}`, icon: v === "grid" ? <IconGrid /> : <IconTable />, run: () => onView(v) })),

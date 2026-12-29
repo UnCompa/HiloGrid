@@ -7,4 +7,4 @@ export const { projects, tasks, taskDeps, entries, users, sessions, apiTokens, p
   PG_URL ? pg : sqlite
 ) as typeof sqlite;
 
-export const { webhooks, webhookRefs } = (PG_URL ? pg : sqlite) as typeof sqlite;
+export const { notifications, webhooks, webhookRefs } = (PG_URL ? pg : sqlite) as typeof sqlite;

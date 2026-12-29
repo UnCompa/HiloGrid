@@ -1,6 +1,6 @@
 // Las mismas tablas de schema.sqlite.ts, para Postgres.
 import { boolean, integer, pgTable, primaryKey, text } from "drizzle-orm/pg-core";
-import { PRIORITY_KEYS, ROLE_KEYS, STATUS_KEYS, TAG_KEYS } from "../../shared/domain";
+import { NOTIFICATION_KINDS, PRIORITY_KEYS, ROLE_KEYS, STATUS_KEYS, TAG_KEYS } from "../../shared/domain";
 
 const createdAt = () => text("created_at").notNull().$defaultFn(() => new Date().toISOString());
 
@@ -71,6 +71,17 @@ export const projectMembers = pgTable(
   { project_id: integer("project_id").notNull(), user_id: integer("user_id").notNull(), role: text("role", { enum: ROLE_KEYS }).notNull() },
   (t) => [primaryKey({ columns: [t.project_id, t.user_id] })],
 );
+
+export const notifications = pgTable("notifications", {
+  id: integer("id").primaryKey().generatedByDefaultAsIdentity(),
+  user_id: integer("user_id").notNull(),
+  task_id: integer("task_id").notNull(),
+  entry_id: integer("entry_id"), // la nota que menciona; null en las asignaciones
+  kind: text("kind", { enum: NOTIFICATION_KINDS }).notNull(),
+  actor: text("actor").notNull(),
+  read_at: text("read_at"),
+  created_at: createdAt(),
+});
 
 // ---------- Webhook de GitHub ----------
 // El secreto va en claro: hace falta tal cual para calcular el HMAC.

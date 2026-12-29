@@ -1,15 +1,13 @@
 import { useEffect, useState } from "react";
 import { Picker } from "../../shared/Menu";
-import { api } from "../../shared/api";
 import { Assignee, PriorityTag } from "../../shared/parts";
-import { attempt } from "../../shared/toast";
 import { type Assignable, LIMITS, PRIORITIES, STATUSES, type Task, type TaskPatch } from "../../shared/types";
 import { assigneeKey } from "../board/logic";
 import { t } from "../../shared/i18n";
 
-type Props = { task: Task; canEdit: boolean; onUpdate: (id: number, patch: TaskPatch) => void };
+type Props = { task: Task; people: Assignable[]; canEdit: boolean; onUpdate: (id: number, patch: TaskPatch) => void };
 
-export function TaskFields({ task, canEdit, onUpdate }: Props) {
+export function TaskFields({ task, people, canEdit, onUpdate }: Props) {
   const [title, setTitle] = useState(task.title);
   const [desc, setDesc] = useState(task.description);
 
@@ -19,18 +17,6 @@ export function TaskFields({ task, canEdit, onUpdate }: Props) {
     setDesc(task.description);
   }, [task.id, task.title, task.description]);
 
-  const [people, setPeople] = useState<Assignable[]>([]);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: task.id vuelve a pedirlos por si cambiaron los miembros
-  useEffect(() => {
-    let current = true;
-    attempt(t.members.loadFailed, async () => {
-      const list = await api.assignees(task.project_id);
-      if (current) setPeople(list);
-    });
-    return () => {
-      current = false;
-    };
-  }, [task.project_id, task.id]);
   const assigneeOptions = [
     { value: "none", label: t.common.unassigned, icon: <Assignee name="" /> },
     ...people.map((p) => ({

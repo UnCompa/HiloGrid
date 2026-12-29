@@ -6,6 +6,7 @@ import { requireProject, requireTask } from "../../access";
 import type { Db } from "../../db";
 import { taskDeps, tasks } from "../../db/schema";
 import { badRequest } from "../../http";
+import { notify } from "../notifications/repository";
 import { listAssignees, listProjects } from "../projects/repository";
 import { logChange } from "../thread/repository";
 import { dependsOn, getTask, listAssigned, listTasks, titlesInProject, trashTask } from "./repository";
@@ -31,20 +32,27 @@ async function assigneeName(db: Db, projectId: number, userId: number | null | u
   return found.name;
 }
 
+async function notifyAssigned(db: Db, { user, author }: Actor, task_id: number, assignee_id: number | null | undefined) {
+  if (assignee_id != null && assignee_id !== user.id) await notify(db, [assignee_id], { task_id, kind: "assigned", actor: author });
+}
+
 export async function removeTask(db: Db, user: User, id: number) {
   await requireTask(db, user, id, "editor");
   await trashTask(db, id);
 }
 
-export async function createTask(db: Db, { user, author }: Actor, values: NewTask) {
+export async function createTask(db: Db, actor: Actor, values: NewTask) {
+  const { user, author } = actor;
   await requireProject(db, user, values.project_id, "editor");
   const assignee = await assigneeName(db, values.project_id, values.assignee_id);
   const [{ id }] = await db.insert(tasks).values({ ...values, assignee }).returning();
   await logChange(db, id, change.created, author);
+  await notifyAssigned(db, actor, id, values.assignee_id);
   return getTask(db, id);
 }
 
-export async function updateTask(db: Db, { user, author }: Actor, id: number, { deps, ...fields }: TaskPatch) {
+export async function updateTask(db: Db, actor: Actor, id: number, { deps, ...fields }: TaskPatch) {
+  const { user, author } = actor;
   await requireTask(db, user, id, "editor");
   const current = (await getTask(db, id))!;
   const next = { ...current, ...fields };
@@ -67,6 +75,7 @@ export async function updateTask(db: Db, { user, author }: Actor, id: number, { 
   if (status !== current.status) await log(change.status(current.status, status));
   if (priority !== current.priority) await log(change.priority(current.priority, priority));
   if (reassigned) await log(change.assignee(current.assignee, assignee));
+  if (reassigned && assignee_id !== current.assignee_id) await notifyAssigned(db, actor, id, assignee_id);
 
   for (const d of added) {
     await db.insert(taskDeps).values({ task_id: id, depends_on_id: d });

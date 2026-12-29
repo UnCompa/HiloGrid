@@ -10,6 +10,7 @@ import { Composer } from "./Composer";
 import { Dependencies } from "./Dependencies";
 import { EntryItem } from "./EntryItem";
 import { TaskFields } from "./TaskFields";
+import { useAssignees } from "./useAssignees";
 import { useThread } from "./useThread";
 import { t } from "../../shared/i18n";
 
@@ -26,6 +27,7 @@ type Props = {
 
 export function TaskThreadDrawer({ task, canEdit, tasks, onClose, onUpdate, onRemove, onOpenTask, onChanged }: Props) {
   const { entries, addNote, toggleResolved } = useThread(task, onChanged);
+  const people = useAssignees(task);
   const [filter, setFilter] = useState<"all" | Tag>("all");
   const [deleting, setDeleting] = useState(false);
   const listRef = useRef<HTMLDivElement>(null);
@@ -55,7 +57,7 @@ export function TaskThreadDrawer({ task, canEdit, tasks, onClose, onUpdate, onRe
             <IconClose />
           </button>
         </div>
-        <TaskFields canEdit={canEdit} task={task} onUpdate={onUpdate} />
+        <TaskFields people={people} canEdit={canEdit} task={task} onUpdate={onUpdate} />
         <Dependencies canEdit={canEdit} task={task} tasks={tasks} onUpdate={onUpdate} onOpenTask={onOpenTask} />
       </header>
 
@@ -72,7 +74,7 @@ export function TaskThreadDrawer({ task, canEdit, tasks, onClose, onUpdate, onRe
 
       <div className="thread" ref={listRef}>
         <ol ref={animateList}>
-          {visible.map((e) => <EntryItem key={e.id} entry={e} onResolve={canEdit ? toggleResolved : undefined} />)}
+          {visible.map((e) => <EntryItem key={e.id} entry={e} people={people} onResolve={canEdit ? toggleResolved : undefined} />)}
         </ol>
         {!visible.length && (
           <p className="thread-empty">
@@ -82,7 +84,7 @@ export function TaskThreadDrawer({ task, canEdit, tasks, onClose, onUpdate, onRe
       </div>
 
       {/* key: cada tarea tiene su propio borrador */}
-      {canEdit ? <Composer key={task.id} onSend={addNote} /> : <p className="read-only">{t.thread.readOnly}</p>}
+      {canEdit ? <Composer key={task.id} people={people} onSend={addNote} /> : <p className="read-only">{t.thread.readOnly}</p>}
 
       {deleting && <Dialog title={t.thread.trashTitle(task.title)} confirmLabel={t.project.toTrash} danger onClose={() => setDeleting(false)} onConfirm={() => onRemove(task.id)} />}
     </aside>

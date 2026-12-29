@@ -1,13 +1,14 @@
 import { cx, parseDate, timeAgo } from "../../shared/lib";
 import { TAG_ICON } from "../../shared/parts";
-import type { Entry } from "../../shared/types";
-import { AGENT_SUFFIX, splitGithubUrl, translateChange } from "../../../shared/history";
-import { lang, t } from "../../shared/i18n";
+import type { Assignable, Entry } from "../../shared/types";
+import { splitMentions } from "../../../shared/mentions";
+import { splitGithubUrl, translateChange } from "../../../shared/history";
+import { authorName, lang, t } from "../../shared/i18n";
 
-export function EntryItem({ entry: e, onResolve }: { entry: Entry; onResolve?: (e: Entry) => void }) {
+export function EntryItem({ entry: e, people, onResolve }: { entry: Entry; people: Assignable[]; onResolve?: (e: Entry) => void }) {
   const when = <time title={parseDate(e.created_at).toLocaleString(lang)}>{timeAgo(e.created_at)}</time>;
 
-  const author = e.author.endsWith(AGENT_SUFFIX) ? e.author.slice(0, -AGENT_SUFFIX.length) + t.agentSuffix : e.author;
+  const author = authorName(e.author);
 
   if (e.kind === "change") {
     const [text, url] = splitGithubUrl(e.body);
@@ -43,7 +44,16 @@ export function EntryItem({ entry: e, onResolve }: { entry: Entry; onResolve?: (
             </span>
           )}
         </div>
-        <p>{e.body}</p>
+        <p>
+          {splitMentions(e.body, people.map((p) => p.username)).map((part, i) =>
+            part.user ? (
+              // biome-ignore lint/suspicious/noArrayIndexKey: el texto de una entrada no cambia
+              <span key={i} className="mention" title={people.find((p) => p.username.toLowerCase() === part.user)?.name}>{part.text}</span>
+            ) : (
+              part.text
+            ),
+          )}
+        </p>
         {e.tag === "blocker" && onResolve && (
           <button type="button" className="link" onClick={() => onResolve(e)}>
             {e.resolved ? t.thread.reopen : t.thread.resolve}

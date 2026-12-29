@@ -11,6 +11,7 @@ import { publish } from "./modules/events/bus";
 import { eventRoutes } from "./modules/events/routes";
 import { githubHookRoutes, webhookSettingsRoutes } from "./modules/github/routes";
 import { mcpRoutes } from "./modules/mcp/routes";
+import { notificationRoutes } from "./modules/notifications/routes";
 import { overviewRoutes } from "./modules/overview/routes";
 import { projectRoutes } from "./modules/projects/routes";
 import { taskRoutes } from "./modules/tasks/routes";
@@ -32,6 +33,7 @@ export function createApp(store: Store, { setupCode }: { setupCode: string }) {
   api.route("/users", userRoutes(store));
   api.route("/projects", projectRoutes(store));
   api.route("/projects", webhookSettingsRoutes(store));
+  api.route("/notifications", notificationRoutes(store));
   api.route("/overview", overviewRoutes(store));
   api.route("/", taskRoutes(store));
   api.route("/", threadRoutes(store));

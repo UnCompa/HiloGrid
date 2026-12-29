@@ -1,6 +1,7 @@
 // Idioma de la interfaz. `t` es el diccionario activo: se lee al pintar, nunca en constantes de módulo.
 // Root se suscribe con useLang(), así que al cambiar de idioma se repinta todo sin recargar.
 import { useSyncExternalStore } from "react";
+import { AGENT_SUFFIX } from "../../../shared/history";
 import { en } from "./en";
 import { type Dict, es } from "./es";
 
@@ -41,3 +42,6 @@ export const useLang = () => useSyncExternalStore(subscribe, () => lang);
 
 /** Props del selector de idioma, para <Picker> o una sección de <Menu>. */
 export const useLangChoice = () => ({ label: t.language, value: useLang(), options: LANGUAGES, onChange: setLang });
+
+/** Autor guardado en el hilo, con la marca de agente en el idioma activo. */
+export const authorName = (author: string) => (author.endsWith(AGENT_SUFFIX) ? author.slice(0, -AGENT_SUFFIX.length) + t.agentSuffix : author);

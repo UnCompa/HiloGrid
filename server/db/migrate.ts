@@ -129,6 +129,19 @@ function initSqlite(db: Db) {
     PRIMARY KEY (project_id, user_id)
   )`);
 
+  // ---------- Notificaciones ----------
+  exec(`CREATE TABLE IF NOT EXISTS notifications (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    task_id INTEGER NOT NULL REFERENCES tasks(id) ON DELETE CASCADE,
+    entry_id INTEGER REFERENCES entries(id) ON DELETE CASCADE,
+    kind TEXT NOT NULL CHECK (kind IN ('mention','assigned')),
+    actor TEXT NOT NULL,
+    read_at TEXT,
+    created_at TEXT NOT NULL DEFAULT (${NOW})
+  )`);
+  exec("CREATE INDEX IF NOT EXISTS idx_notifications_user ON notifications(user_id, id)");
+
   // ---------- Webhook de GitHub ----------
   exec(`CREATE TABLE IF NOT EXISTS webhooks (
     project_id INTEGER PRIMARY KEY REFERENCES projects(id) ON DELETE CASCADE,
