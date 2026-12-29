@@ -9,6 +9,7 @@ import { authRoutes } from "./modules/auth/routes";
 import { userRoutes } from "./modules/auth/users";
 import { publish } from "./modules/events/bus";
 import { eventRoutes } from "./modules/events/routes";
+import { githubHookRoutes, webhookSettingsRoutes } from "./modules/github/routes";
 import { mcpRoutes } from "./modules/mcp/routes";
 import { overviewRoutes } from "./modules/overview/routes";
 import { projectRoutes } from "./modules/projects/routes";
@@ -30,13 +31,17 @@ export function createApp(store: Store, { setupCode }: { setupCode: string }) {
   api.route("/events", eventRoutes(store));
   api.route("/users", userRoutes(store));
   api.route("/projects", projectRoutes(store));
+  api.route("/projects", webhookSettingsRoutes(store));
   api.route("/overview", overviewRoutes(store));
   api.route("/", taskRoutes(store));
   api.route("/", threadRoutes(store));
   api.route("/trash", trashRoutes(store));
 
   const app = new Hono();
-  app.use("/api/*", requireJson, limitBody);
+  app.use("/api/*", requireJson);
+  // Antes del límite general y de la sesión: el webhook trae su propio tope y se autentica con la firma.
+  app.route("/api/webhooks", githubHookRoutes(store));
+  app.use("/api/*", limitBody);
   app.route("/api", api);
   app.use("/mcp", limitBody);
   app.route("/mcp", mcpRoutes(store));

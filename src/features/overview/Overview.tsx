@@ -1,5 +1,5 @@
 import { type ReactNode, useCallback, useEffect, useState } from "react";
-import { AGENT_SUFFIX, translateChange } from "../../../shared/history";
+import { AGENT_SUFFIX, splitGithubUrl, translateChange } from "../../../shared/history";
 import { AvatarFan } from "../../shared/AvatarFan";
 import { api } from "../../shared/api";
 import { t } from "../../shared/i18n";
@@ -102,7 +102,7 @@ function Feed({ title, empty, items, total, projectName, onOpen }: {
                   {Icon && <Icon aria-hidden={false} aria-label={t.tag[e.tag!]} role="img" />}
                   {e.task_title}
                 </span>
-                <span className="ov-item-body">{e.kind === "change" ? translateChange(e.body, t.change) : e.body}</span>
+                <span className="ov-item-body">{e.kind === "change" ? translateChange(splitGithubUrl(e.body)[0], t.change) : e.body}</span>
                 <span className="ov-item-meta">
                   {projectName(e.project_id)} · {author} · {timeAgo(e.created_at)}
                 </span>

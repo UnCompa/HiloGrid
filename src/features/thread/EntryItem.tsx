@@ -1,7 +1,7 @@
 import { cx, parseDate, timeAgo } from "../../shared/lib";
 import { TAG_ICON } from "../../shared/parts";
 import type { Entry } from "../../shared/types";
-import { AGENT_SUFFIX, translateChange } from "../../../shared/history";
+import { AGENT_SUFFIX, splitGithubUrl, translateChange } from "../../../shared/history";
 import { lang, t } from "../../shared/i18n";
 
 export function EntryItem({ entry: e, onResolve }: { entry: Entry; onResolve?: (e: Entry) => void }) {
@@ -10,11 +10,18 @@ export function EntryItem({ entry: e, onResolve }: { entry: Entry; onResolve?: (
   const author = e.author.endsWith(AGENT_SUFFIX) ? e.author.slice(0, -AGENT_SUFFIX.length) + t.agentSuffix : e.author;
 
   if (e.kind === "change") {
+    const [text, url] = splitGithubUrl(e.body);
     return (
       <li className="entry change">
         <span className="node" />
         <div>
-          <span className="change-text">{translateChange(e.body, t.change)}</span>
+          <span className="change-text">{translateChange(text, t.change)}</span>
+          {url && (
+            <>
+              {" "}
+              <a className="link" href={url} target="_blank" rel="noopener noreferrer">{t.github.view}</a>
+            </>
+          )}
           <span className="meta"> · {author} · {when}</span>
         </div>
       </li>

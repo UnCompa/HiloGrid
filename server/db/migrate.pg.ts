@@ -58,6 +58,9 @@ export const PG_SCHEMA = [
   // ---------- Papelera ----------
   "ALTER TABLE projects ADD COLUMN IF NOT EXISTS deleted_at TEXT",
   "ALTER TABLE tasks ADD COLUMN IF NOT EXISTS deleted_at TEXT",
+  // ---------- Webhook de GitHub ----------
+  `CREATE TABLE IF NOT EXISTS webhooks (project_id INTEGER PRIMARY KEY REFERENCES projects(id) ON DELETE CASCADE, secret TEXT NOT NULL, created_at TEXT NOT NULL)`,
+  `CREATE TABLE IF NOT EXISTS webhook_refs (task_id ${ref("tasks")}, ref TEXT NOT NULL, PRIMARY KEY (task_id, ref))`,
   // Marca de "datos de ejemplo ya cargados" (en SQLite es PRAGMA user_version).
   "CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY)",
 ];

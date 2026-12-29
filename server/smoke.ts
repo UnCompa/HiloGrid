@@ -2,6 +2,7 @@
 //   bun server/smoke.ts     |     tsx server/smoke.ts
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
+import { createHmac } from "node:crypto";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -386,6 +387,105 @@ if (!serverUrl) {
   await call("DELETE", `/api/projects/${pid}`);
   await call("DELETE", `/api/trash/projects/${pid}`);
   for (const id of [rai, rai2, back]) await call("DELETE", `/api/users/${id}`);
+}
+
+// ---------- Webhook de GitHub ----------
+{
+  const make = async (project: number, title: string) => (await call("POST", `/api/projects/${project}/tasks`, { title })).json.id as number;
+  const pid = (await call("POST", "/api/projects", { name: "Con GitHub" })).json.id;
+  const other = (await call("POST", "/api/projects", { name: "Ajeno" })).json.id;
+  const [one, two, foreign, binned] = [await make(pid, "uno"), await make(pid, "dos"), await make(other, "ajena"), await make(pid, "borrada")];
+  await call("DELETE", `/api/tasks/${binned}`);
+
+  // Configurarlo es cosa del propietario, y el secreto solo sale al generarlo
+  const olga = { username: "olga", name: "Olga", password: "secreto123" };
+  const { id: olgaId } = (await call("POST", "/api/users", olga)).json;
+  const asOlga = client();
+  await asOlga("POST", "/api/auth/login", olga);
+  const settings = `/api/projects/${pid}/webhook`;
+  assert.equal((await asOlga("POST", settings, {})).status, 404, "ajeno");
+  await call("PUT", `/api/projects/${pid}/members`, { username: "olga", role: "editor" });
+  for (const method of ["GET", "POST", "DELETE"]) assert.equal((await asOlga(method, settings, method === "GET" ? undefined : {})).status, 403, `editor: ${method}`);
+  await call("DELETE", `/api/users/${olgaId}`);
+  assert.equal((await call("GET", settings)).json.created_at, null);
+  const created = await call("POST", settings, {});
+  assert.equal(created.status, 201);
+  let { secret } = created.json;
+  assert.deepEqual(Object.keys((await call("GET", settings)).json), ["created_at"]);
+
+  const sign = (body: string, key = secret) => `sha256=${createHmac("sha256", key).update(body).digest("hex")}`;
+  const hook = async (body: string, { event = "push", signature = sign(body), project = pid } = {}) => {
+    const res = await app.request(`/api/webhooks/github/${project}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-GitHub-Event": event, "X-Hub-Signature-256": signature },
+      body,
+    });
+    return { status: res.status, json: (await res.json()) as any };
+  };
+  const commit = (sha: string, message: string, url = `https://github.com/o/r/commit/${sha.repeat(40)}`) => ({ id: sha.repeat(40), message, url, author: { username: "dev" } });
+  const pushed = (...commits: object[]) => JSON.stringify({ repository: { full_name: "o/r" }, commits });
+  const thread = async (id: number) => (await call("GET", `/api/tasks/${id}/thread`)).json as any[];
+
+  const body = pushed(commit("a", `arregla HG-${one} y hg-${foreign}, HG-${binned}; #${two}, XHG-${two}\n\ndetalle`));
+  for (const signature of ["", "sha256=00", sign(body, "otro"), sign(`${body} `), sign(body).replace("sha256", "sha1")])
+    assert.equal((await hook(body, { signature })).status, 401, `firma: ${signature}`);
+  assert.equal((await hook("{", { signature: "" })).status, 401, "no se parsea sin firma");
+  assert.equal((await hook(body, { project: other })).status, 401, "el secreto es de un proyecto");
+  assert.equal((await hook(body, { project: 999999 })).status, 401);
+  assert.equal((await thread(one)).length, 1);
+  assert.equal((await hook("x".repeat(1024 * 1024 + 1))).status, 413);
+  assert.equal((await hook("{")).status, 400);
+  assert.equal((await hook('{"commits":1}')).status, 400);
+  assert.deepEqual((await hook("{}", { event: "ping" })).json, { ok: true, added: 0 });
+
+  assert.deepEqual((await hook(body)).json, { ok: true, added: 1 }, "ni otra tarea de otro proyecto, ni la papelera, ni #n");
+  assert.equal((await hook(body)).json.added, 0, "reentrega");
+  const entry = (await thread(one)).at(-1);
+  assert.deepEqual(
+    [entry.kind, entry.author, entry.body],
+    ["change", "dev (GitHub)", `Commit aaaaaaa en o/r: «arregla HG-${one} y hg-${foreign}, HG-${binned}; #${two}, XHG-${two}» https://github.com/o/r/commit/${"a".repeat(40)}`],
+  );
+  assert.equal((await thread(two)).length, 1);
+  assert.equal((await thread(foreign)).length, 1);
+  await call("POST", `/api/trash/tasks/${binned}/restore`, {});
+  assert.equal((await thread(binned)).length, 1, "lo de la papelera no se escribió");
+
+  // Texto y enlaces no fiables
+  for (const [sha, url] of [["b", "javascript:alert(1)"], ["c", "http://github.com/o/r"], ["d", "https://github.com.evil.test/x"], ["e", "https://a@github.com/o/r"]]) {
+    await hook(pushed(commit(sha, `HG-${two} \u202e<b>x</b>\u0000`, url)));
+    assert.equal((await thread(two)).at(-1).body, `Commit ${sha.repeat(7)} en o/r: «HG-${two} <b>x</b>»`, url);
+  }
+
+  // Pull request: una entrada por estado
+  const pr = (state: string, merged = false) =>
+    JSON.stringify({
+      action: "x",
+      repository: { full_name: "o/r" },
+      pull_request: { number: 7, title: "Cambio", body: `Cierra HG-${one}`, html_url: "https://github.com/o/r/pull/7", state, merged, user: { login: "Ana Admin" } },
+    });
+  const send = async (payload: string) => (await hook(payload, { event: "pull_request" })).json.added;
+  assert.deepEqual([await send(pr("open")), await send(pr("open")), await send(pr("closed", true)), await send(pr("closed", true))], [1, 0, 1, 0]);
+  const last = (await thread(one)).at(-1);
+  assert.deepEqual([last.author, last.body], ["AnaAdmin (GitHub)", "PR #7 fusionado en o/r: «Cambio» https://github.com/o/r/pull/7"]);
+
+  // Papelera del proyecto, rotación y revocación
+  const later = pushed(commit("f", `HG-${one}`));
+  await call("DELETE", `/api/projects/${pid}`);
+  assert.equal((await hook(later)).status, 401, "proyecto en la papelera");
+  await call("POST", `/api/trash/projects/${pid}/restore`, {});
+  const old = sign(later);
+  secret = (await call("POST", settings, {})).json.secret;
+  assert.equal((await hook(later, { signature: old })).status, 401, "secreto rotado");
+  assert.equal((await hook(later)).json.added, 1);
+  assert.equal((await call("DELETE", settings)).status, 200);
+  assert.equal((await hook(later)).status, 401, "revocado");
+
+  // Purgar arrastra webhook y referencias
+  await call("POST", settings, {});
+  for (const id of [pid, other]) {
+    await call("DELETE", `/api/projects/${id}`);
+    assert.equal((await call("DELETE", `/api/trash/projects/${id}`)).status, 200);
+  }
 }
 
 // ---------- Permisos ----------
