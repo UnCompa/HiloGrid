@@ -58,7 +58,7 @@ export function ProjectHeader({ project, menu, projects, onSelect, onRename, onD
         />
       )}
       {dialog === "delete" && (
-        <Dialog title={`¿Eliminar "${project.name}" y todas sus tareas?`} confirmLabel="Eliminar" danger onClose={close} onConfirm={() => onDelete(project.id)} />
+        <Dialog title={`¿Enviar "${project.name}" y todas sus tareas a la papelera?`} confirmLabel="Enviar a la papelera" danger onClose={close} onConfirm={() => onDelete(project.id)} />
       )}
     </div>
   );

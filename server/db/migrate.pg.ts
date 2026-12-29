@@ -48,6 +48,9 @@ export const PG_SCHEMA = [
     role TEXT NOT NULL CHECK (role IN ('viewer','editor','owner')),
     PRIMARY KEY (project_id, user_id)
   )`,
+  // ---------- Papelera ----------
+  "ALTER TABLE projects ADD COLUMN IF NOT EXISTS deleted_at TEXT",
+  "ALTER TABLE tasks ADD COLUMN IF NOT EXISTS deleted_at TEXT",
   // Marca de "datos de ejemplo ya cargados" (en SQLite es PRAGMA user_version).
   "CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY)",
 ];

@@ -90,8 +90,10 @@ El administrador crea las cuentas (botón **Usuarios**) y ve todos los proyectos
 | Rol | Puede |
 | --- | --- |
 | Lector | Ver tareas e hilos |
-| Editor | Además, crear y modificar tareas y notas, y borrar tareas |
-| Propietario | Además, gestionar miembros, renombrar y eliminar el proyecto |
+| Editor | Además, crear y modificar tareas y notas, y eliminar, restaurar y purgar tareas |
+| Propietario | Además, gestionar miembros, renombrar y eliminar (restaurar, purgar) el proyecto |
+
+Eliminar manda a la **Papelera** (menú de usuario): desde ahí se restaura, con sus hilos, miembros y dependencias, o se elimina definitivamente. No se vacía sola.
 
 Quien crea un proyecto es su propietario. Los cambios de otras personas aparecen solos, sin recargar.
 
@@ -155,9 +157,10 @@ Las rutas requieren sesión (salvo `/api/auth/status`, `setup` y `login`) y devu
 | `/api/users`                     | Gestión de usuarios (solo administrador)                 |
 | `GET/PUT/DELETE /api/projects/:id/members` | Miembros y roles de un proyecto                |
 | `GET/POST /api/projects`         | Listar (con progreso) o crear proyectos                  |
-| `PATCH/DELETE /api/projects/:id` | Renombrar o eliminar un proyecto                         |
+| `PATCH/DELETE /api/projects/:id` | Renombrar o enviar a la papelera un proyecto             |
 | `GET/POST /api/projects/:id/tasks` | Listar o crear tareas de un proyecto                   |
-| `PATCH/DELETE /api/tasks/:id`    | Editar (título, estado, prioridad, responsable, `deps`) o eliminar |
+| `PATCH/DELETE /api/tasks/:id`    | Editar (título, estado, prioridad, responsable, `deps`) o enviar a la papelera |
+| `GET /api/trash` · `POST /api/trash/{projects,tasks}/:id/restore` · `DELETE /api/trash/{projects,tasks}/:id` | Papelera: listar, restaurar o eliminar definitivamente |
 | `GET/POST /api/tasks/:id/thread` | Leer o añadir una nota al hilo (`tag`: `decision`, `blocker`, `next`) |
 | `PATCH /api/entries/:id`         | Marcar un bloqueo como resuelto (`{ "resolved": true }`) |
 

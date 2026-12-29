@@ -1,4 +1,4 @@
-import type { ApiToken, Entry, Member, Project, Role, Status, Tag, Task, TaskPatch, User } from "./types";
+import type { ApiToken, Entry, Member, Project, Role, Status, Tag, Task, TaskPatch, Trash, User } from "./types";
 
 /** Se emite cuando la sesión deja de valer. */
 export const UNAUTHORIZED = "hg:unauthorized";
@@ -45,6 +45,10 @@ export const api = {
   createTask: (projectId: number, title: string, status: Status = "todo") => req<Task>(`/api/projects/${projectId}/tasks`, "POST", { title, status }),
   updateTask: (id: number, patch: TaskPatch) => req<Task>(`/api/tasks/${id}`, "PATCH", patch),
   deleteTask: (id: number) => req(`/api/tasks/${id}`, "DELETE"),
+
+  trash: () => req<Trash>("/api/trash"),
+  restore: (kind: "projects" | "tasks", id: number) => req(`/api/trash/${kind}/${id}/restore`, "POST", {}),
+  purge: (kind: "projects" | "tasks", id: number) => req(`/api/trash/${kind}/${id}`, "DELETE"),
 
   thread: (taskId: number) => req<Entry[]>(`/api/tasks/${taskId}/thread`),
   addEntry: (taskId: number, body: string, tag: Tag | null) => req<Entry>(`/api/tasks/${taskId}/thread`, "POST", { body, tag }),

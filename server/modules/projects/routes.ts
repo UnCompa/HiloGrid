@@ -5,7 +5,7 @@ import type { Store } from "../../db";
 import { badRequest, idParam, notFound, oneOf, readBody, required } from "../../http";
 import type { AuthEnv } from "../auth/middleware";
 import { findByUsername } from "../auth/repository";
-import { createProject, deleteProject, listMembers, listProjects, removeMember, renameProject, setMember } from "./repository";
+import { createProject, listMembers, listProjects, removeMember, renameProject, setMember, trashProject } from "./repository";
 
 const NAME_REQUIRED = "El nombre es obligatorio";
 
@@ -29,7 +29,7 @@ export const projectRoutes = (store: Store) =>
       const id = idParam(c);
       await store.tx(async (db) => {
         await requireProject(db, c.var.user, id, "owner");
-        await deleteProject(db, id);
+        await trashProject(db, id);
       });
       return c.json({ ok: true });
     })

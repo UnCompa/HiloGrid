@@ -150,6 +150,119 @@ if (!serverUrl) {
   assert.equal((await migrated("GET", "/api/tasks/1/thread")).json.length, 2);
 }
 
+// ---------- Papelera ----------
+{
+  const get = async (path: string) => (await call("GET", path)).json;
+  const boss = { username: "tito", name: "Tito", password: "secreto123" };
+  const tito = (await call("POST", "/api/users", boss)).json;
+  const asTito = client();
+  await asTito("POST", "/api/auth/login", boss);
+  const role = (projectId: number, value: string) => call("PUT", `/api/projects/${projectId}/members`, { username: "tito", role: value });
+  const before = (await get("/api/projects")).length;
+  const pid = (await call("POST", "/api/projects", { name: "Con papelera" })).json.id;
+  const make = async (title: string) => (await call("POST", `/api/projects/${pid}/tasks`, { title })).json.id as number;
+  const [one, two, three] = [await make("uno"), await make("dos"), await make("tres")];
+  await call("PATCH", `/api/tasks/${two}`, { status: "done", deps: [one] });
+  await call("PATCH", `/api/tasks/${one}`, { deps: [three] });
+  const block = (await call("POST", `/api/tasks/${one}/thread`, { body: "nota", tag: "blocker" })).json;
+  const thread = await get(`/api/tasks/${one}/thread`);
+  const secret = (await call("POST", "/api/auth/tokens", { name: "papelera" })).json.token;
+  const mcp = async (name: string, args: object) => {
+    const res = await app.request("/mcp", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Accept: "application/json, text/event-stream", Authorization: `Bearer ${secret}` },
+      body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name, arguments: args } }),
+    });
+    const body = await res.text();
+    return JSON.parse(body.startsWith("{") ? body : body.split("\n").find((l) => l.startsWith("data: "))!.slice(6)).result;
+  };
+  const hidden = async (id: number, entryId: number) => {
+    for (const [method, path, body] of [
+      ["GET", `/api/tasks/${id}/thread`],
+      ["POST", `/api/tasks/${id}/thread`, { body: "x" }],
+      ["PATCH", `/api/tasks/${id}`, { title: "x" }],
+      ["DELETE", `/api/tasks/${id}`],
+      ["PATCH", `/api/entries/${entryId}`, { resolved: true }],
+    ] as const)
+      assert.equal((await call(method, path, body)).status, 404, `oculta: ${method} ${path}`);
+    for (const [name, args] of [
+      ["get_thread", { task_id: id }],
+      ["add_note", { task_id: id, body: "x" }],
+      ["update_task", { task_id: id, title: "x" }],
+      ["resolve_blocker", { entry_id: entryId, resolved: true }],
+    ] as const)
+      assert.equal((await mcp(name, args)).isError, true, `oculta por MCP: ${name}`);
+  };
+
+  // Restaurar o purgar algo que no está en la papelera no hace nada
+  assert.equal((await call("DELETE", `/api/trash/tasks/${one}`)).status, 404);
+  assert.equal((await call("DELETE", `/api/trash/projects/${pid}`)).status, 404);
+
+  // Una tarea en la papelera
+  assert.equal((await call("DELETE", `/api/tasks/${one}`)).status, 200);
+  await hidden(one, block.id);
+  let list = await get(`/api/projects/${pid}/tasks`);
+  assert.deepEqual(list.map((t: any) => [t.id, t.deps]), [[two, []], [three, []]]);
+  assert.equal(list[0].deleted_at, undefined);
+  assert.equal((await get("/api/projects")).find((p: any) => p.id === pid).total, 2);
+  assert.equal(JSON.parse((await mcp("list_tasks", { project_id: pid })).content[0].text).length, 2);
+  assert.equal((await call("PATCH", `/api/tasks/${three}`, { deps: [one] })).status, 400, "no se depende de la papelera");
+  assert.equal((await call("PATCH", `/api/tasks/${three}`, { deps: [two] })).status, 400, "ni se crea un ciclo a través de ella");
+  assert.equal((await call("PATCH", `/api/tasks/${two}`, { deps: [] })).status, 200, "editar no pierde el enlace oculto");
+
+  // Mismos permisos que para eliminar
+  assert.equal((await asTito("POST", `/api/trash/tasks/${one}/restore`, {})).status, 404, "ajeno");
+  await role(pid, "viewer");
+  assert.deepEqual((await asTito("GET", "/api/trash")).json, { projects: [], tasks: [] });
+  assert.equal((await asTito("POST", `/api/trash/tasks/${one}/restore`, {})).status, 403);
+  assert.equal((await asTito("DELETE", `/api/trash/tasks/${one}`)).status, 403);
+  await role(pid, "editor");
+  assert.deepEqual((await asTito("GET", "/api/trash")).json.tasks.map((t: any) => [t.id, t.project_name]), [[one, "Con papelera"]]);
+  assert.equal((await asTito("POST", `/api/trash/tasks/${one}/restore`, {})).status, 200);
+  list = await get(`/api/projects/${pid}/tasks`);
+  assert.deepEqual(list.map((t: any) => t.deps), [[three], [one], []], "vuelven las dependencias");
+  assert.deepEqual(await get(`/api/tasks/${one}/thread`), thread, "vuelve el hilo");
+
+  // Un proyecto en la papelera (con una tarea que ya estaba en ella)
+  await call("DELETE", `/api/tasks/${three}`);
+  assert.equal((await asTito("DELETE", `/api/projects/${pid}`)).status, 403);
+  assert.equal((await call("DELETE", `/api/projects/${pid}`)).status, 200);
+  await hidden(one, block.id);
+  assert.equal((await get("/api/projects")).length, before);
+  assert.equal(JSON.parse((await mcp("list_projects", {})).content[0].text).some((p: any) => p.id === pid), false);
+  assert.equal((await mcp("create_task", { project_id: pid, title: "x" })).isError, true);
+  for (const [method, path, body] of [
+    ["GET", `/api/projects/${pid}/tasks`],
+    ["POST", `/api/projects/${pid}/tasks`, { title: "x" }],
+    ["PATCH", `/api/projects/${pid}`, { name: "x" }],
+    ["DELETE", `/api/projects/${pid}`],
+    ["GET", `/api/projects/${pid}/members`],
+    ["PUT", `/api/projects/${pid}/members`, { username: "tito", role: "owner" }],
+    ["DELETE", `/api/projects/${pid}/members/${tito.id}`],
+    ["POST", `/api/trash/tasks/${three}/restore`, {}],
+    ["DELETE", `/api/trash/tasks/${three}`],
+  ] as const)
+    assert.equal((await call(method, path, body)).status, 404, `proyecto oculto: ${method} ${path}`);
+  assert.deepEqual((await get("/api/trash")).tasks, [], "sus tareas van con el proyecto");
+  assert.deepEqual((await asTito("GET", "/api/trash")).json.projects, [], "un editor no lo ve");
+  assert.equal((await asTito("POST", `/api/trash/projects/${pid}/restore`, {})).status, 403);
+  assert.equal((await asTito("DELETE", `/api/trash/projects/${pid}`)).status, 403);
+  assert.equal((await call("POST", `/api/trash/projects/${pid}/restore`, {})).status, 200);
+  assert.equal((await get(`/api/projects/${pid}/members`)).length, 2, "vuelven los miembros");
+  assert.equal((await get(`/api/tasks/${one}/thread`)).length, thread.length);
+  assert.deepEqual((await get("/api/trash")).tasks.map((t: any) => t.id), [three], "lo que ya estaba sigue en la papelera");
+
+  // Borrado definitivo
+  assert.equal((await call("DELETE", `/api/trash/tasks/${three}`)).status, 200);
+  assert.equal((await call("POST", `/api/trash/tasks/${three}/restore`, {})).status, 404);
+  assert.deepEqual((await get(`/api/projects/${pid}/tasks`))[0].deps, []);
+  await call("DELETE", `/api/projects/${pid}`);
+  assert.equal((await call("DELETE", `/api/trash/projects/${pid}`)).status, 200);
+  const left = await get("/api/trash"); // «Prueba», borrado más arriba, sigue allí
+  assert.deepEqual([left.projects.map((p: any) => p.name), left.tasks], [["Prueba"], []]);
+  await call("DELETE", `/api/users/${tito.id}`);
+}
+
 // ---------- Permisos ----------
 assert.equal((await call("POST", "/api/users", { username: "eva", name: "Eva", password: "corta" })).status, 400);
 const eva = (await call("POST", "/api/users", { username: "eva", name: "Eva", password: "secreto123" })).json;

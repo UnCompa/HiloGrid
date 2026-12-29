@@ -1,4 +1,4 @@
-import { and, count, eq, sql } from "drizzle-orm";
+import { and, count, eq, isNull, sql } from "drizzle-orm";
 import type { Project, Role, User } from "../../../shared/domain";
 import type { Db } from "../../db";
 import { projectMembers, projects, tasks, users } from "../../db/schema";
@@ -13,7 +13,8 @@ export async function listProjects(db: Db, user: User): Promise<Project[]> {
       done: sql<number>`count(case when ${tasks.status} = 'done' then 1 end)`.mapWith(Number),
     })
     .from(projects)
-    .leftJoin(tasks, eq(tasks.project_id, projects.id))
+    .leftJoin(tasks, and(eq(tasks.project_id, projects.id), isNull(tasks.deleted_at)))
+    .where(isNull(projects.deleted_at))
     .groupBy(projects.id)
     .orderBy(projects.id);
   if (user.is_admin) return rows.map((p) => ({ ...p, role: "owner" }));
@@ -30,7 +31,9 @@ export async function createProject(db: Db, user: User, name: string): Promise<P
 }
 
 export const renameProject = async (db: Db, id: number, name: string) => void (await db.update(projects).set({ name }).where(eq(projects.id, id)));
-export const deleteProject = async (db: Db, id: number) => void (await db.delete(projects).where(eq(projects.id, id)));
+/** A la papelera. Sus tareas no se marcan: así, al restaurar, las que ya estaban en la papelera siguen allí. */
+export const trashProject = async (db: Db, id: number) =>
+  void (await db.update(projects).set({ deleted_at: new Date().toISOString() }).where(eq(projects.id, id)));
 
 export const listMembers = async (db: Db, projectId: number) =>
   db

@@ -66,6 +66,10 @@ function initSqlite(db: Db) {
   }
   exec(tasksSql("tasks"));
 
+  // ---------- Papelera ----------
+  for (const table of ["projects", "tasks"])
+    if (!db.get(sql.raw(`SELECT 1 FROM pragma_table_info('${table}') WHERE name = 'deleted_at'`))) exec(`ALTER TABLE ${table} ADD COLUMN deleted_at TEXT`);
+
   exec(`CREATE TABLE IF NOT EXISTS task_deps (
     task_id INTEGER NOT NULL REFERENCES tasks(id) ON DELETE CASCADE,
     depends_on_id INTEGER NOT NULL REFERENCES tasks(id) ON DELETE CASCADE,

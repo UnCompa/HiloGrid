@@ -1,12 +1,14 @@
 // Autorización: el único sitio que decide qué puede hacer cada usuario con un proyecto.
-import { and, eq } from "drizzle-orm";
+import { and, eq, isNotNull, isNull } from "drizzle-orm";
 import { can, type Role, type User } from "../shared/domain";
 import type { Db } from "./db";
 import { entries, projectMembers, projects, tasks } from "./db/schema";
 import { forbidden, notFound } from "./http";
 
-export async function roleIn(db: Db, user: User, projectId: number): Promise<Role | null> {
-  if (!(await db.select({ id: projects.id }).from(projects).where(eq(projects.id, projectId)))[0]) return null;
+/** Un proyecto en la papelera no existe salvo para quien lo pide con `trashed`. */
+export async function roleIn(db: Db, user: User, projectId: number, trashed = false): Promise<Role | null> {
+  const state = (trashed ? isNotNull : isNull)(projects.deleted_at);
+  if (!(await db.select({ id: projects.id }).from(projects).where(and(eq(projects.id, projectId), state)))[0]) return null;
   if (user.is_admin) return "owner";
   const [member] = await db
     .select({ role: projectMembers.role })
@@ -16,15 +18,16 @@ export async function roleIn(db: Db, user: User, projectId: number): Promise<Rol
 }
 
 /** 404 si no es miembro (no revela que existe); 403 si su rol no alcanza. */
-export async function requireProject(db: Db, user: User, projectId: number, needed: Role = "viewer") {
-  const role = await roleIn(db, user, projectId);
+export async function requireProject(db: Db, user: User, projectId: number, needed: Role = "viewer", trashed = false) {
+  const role = await roleIn(db, user, projectId, trashed);
   if (!role) throw notFound("Proyecto no encontrado");
   if (!can(role, needed)) throw forbidden();
   return role;
 }
 
-export async function requireTask(db: Db, user: User, taskId: number, needed: Role = "viewer") {
-  const [task] = await db.select({ project_id: tasks.project_id }).from(tasks).where(eq(tasks.id, taskId));
+export async function requireTask(db: Db, user: User, taskId: number, needed: Role = "viewer", trashed = false) {
+  const state = (trashed ? isNotNull : isNull)(tasks.deleted_at);
+  const [task] = await db.select({ project_id: tasks.project_id }).from(tasks).where(and(eq(tasks.id, taskId), state));
   if (!task || !(await roleIn(db, user, task.project_id))) throw notFound("Tarea no encontrada");
   await requireProject(db, user, task.project_id, needed);
 }

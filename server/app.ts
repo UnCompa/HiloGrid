@@ -12,6 +12,7 @@ import { mcpRoutes } from "./modules/mcp/routes";
 import { projectRoutes } from "./modules/projects/routes";
 import { taskRoutes } from "./modules/tasks/routes";
 import { threadRoutes } from "./modules/thread/routes";
+import { trashRoutes } from "./modules/trash/routes";
 
 /** Avisa a las pestañas abiertas tras cada escritura que salió bien. */
 const announceWrites = createMiddleware(async (c, next) => {
@@ -29,6 +30,7 @@ export function createApp(store: Store, { setupCode }: { setupCode: string }) {
   api.route("/projects", projectRoutes(store));
   api.route("/", taskRoutes(store));
   api.route("/", threadRoutes(store));
+  api.route("/trash", trashRoutes(store));
 
   const app = new Hono();
   app.use("/api/*", requireJson, limitBody);

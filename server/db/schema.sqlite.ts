@@ -8,6 +8,7 @@ export const projects = sqliteTable("projects", {
   id: integer("id").primaryKey({ autoIncrement: true }),
   name: text("name").notNull(),
   created_at: createdAt(),
+  deleted_at: text("deleted_at"), // en la papelera desde entonces
 });
 
 export const tasks = sqliteTable("tasks", {
@@ -19,6 +20,7 @@ export const tasks = sqliteTable("tasks", {
   priority: text("priority", { enum: PRIORITY_KEYS }).notNull().default("media"),
   assignee: text("assignee").notNull().default(""),
   created_at: createdAt(),
+  deleted_at: text("deleted_at"),
 });
 
 export const taskDeps = sqliteTable(

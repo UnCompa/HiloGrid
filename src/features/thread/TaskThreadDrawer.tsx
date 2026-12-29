@@ -82,7 +82,7 @@ export function TaskThreadDrawer({ task, canEdit, tasks, assignees, onClose, onU
       {/* key: cada tarea tiene su propio borrador */}
       {canEdit ? <Composer key={task.id} onSend={addNote} /> : <p className="read-only">Tienes acceso de solo lectura.</p>}
 
-      {deleting && <Dialog title={`¿Eliminar "${task.title}"?`} confirmLabel="Eliminar" danger onClose={() => setDeleting(false)} onConfirm={() => onRemove(task.id)} />}
+      {deleting && <Dialog title={`¿Enviar "${task.title}" a la papelera?`} confirmLabel="Enviar a la papelera" danger onClose={() => setDeleting(false)} onConfirm={() => onRemove(task.id)} />}
     </aside>
   );
 }

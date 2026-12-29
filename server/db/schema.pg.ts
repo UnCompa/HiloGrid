@@ -8,6 +8,7 @@ export const projects = pgTable("projects", {
   id: integer("id").primaryKey().generatedByDefaultAsIdentity(),
   name: text("name").notNull(),
   created_at: createdAt(),
+  deleted_at: text("deleted_at"), // en la papelera desde entonces
 });
 
 export const tasks = pgTable("tasks", {
@@ -19,6 +20,7 @@ export const tasks = pgTable("tasks", {
   priority: text("priority", { enum: PRIORITY_KEYS }).notNull().default("media"),
   assignee: text("assignee").notNull().default(""),
   created_at: createdAt(),
+  deleted_at: text("deleted_at"),
 });
 
 export const taskDeps = pgTable(

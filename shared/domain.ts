@@ -72,4 +72,10 @@ export type Entry = {
   created_at: string;
 };
 
+/** Lo que el usuario puede restaurar o eliminar para siempre. */
+export type Trash = {
+  projects: { id: number; name: string; deleted_at: string }[];
+  tasks: { id: number; title: string; project_name: string; deleted_at: string }[];
+};
+
 export type TaskPatch = Partial<Pick<Task, "title" | "description" | "status" | "priority" | "assignee" | "deps">>;

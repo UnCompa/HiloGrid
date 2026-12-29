@@ -6,7 +6,7 @@ import type { Db } from "../../db";
 import { taskDeps, tasks } from "../../db/schema";
 import { badRequest } from "../../http";
 import { logChange } from "../thread/repository";
-import { deleteTask, dependsOn, getTask, listTasks, titlesInProject } from "./repository";
+import { dependsOn, getTask, listTasks, titlesInProject, trashTask } from "./repository";
 
 export type NewTask = Pick<typeof tasks.$inferInsert, "project_id" | "title" | "description" | "status" | "priority" | "assignee">;
 
@@ -20,7 +20,7 @@ export async function projectTasks(db: Db, user: User, projectId: number) {
 
 export async function removeTask(db: Db, user: User, id: number) {
   await requireTask(db, user, id, "editor");
-  await deleteTask(db, id);
+  await trashTask(db, id);
 }
 
 export async function createTask(db: Db, { user, author }: Actor, values: NewTask) {
@@ -40,7 +40,7 @@ export async function updateTask(db: Db, { user, author }: Actor, id: number, { 
 
   const titles = await titlesInProject(db, current.project_id, [...added, ...removed]);
   if (added.some((d) => !titles.has(d))) throw badRequest("Dependencia inválida");
-  if (await dependsOn(db, added, id)) throw badRequest("Dependencia circular: esa tarea ya depende de esta");
+  if (await dependsOn(db, added, id)) throw badRequest("Dependencia circular: esa tarea ya depende de esta (quizá a través de una tarea en la papelera)");
 
   const { title, description, status, priority, assignee } = next;
   await db.update(tasks).set({ title, description, status, priority, assignee }).where(eq(tasks.id, id));
