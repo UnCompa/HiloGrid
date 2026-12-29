@@ -1,0 +1,45 @@
+/* ---------- Gestos, avisos apilados y microanimaciones ---------- */
+.decode { position: relative; }
+.decode-hidden { opacity: 0; } /* sigue en el árbol de accesibilidad */
+.decode-frame { position: absolute; left: 0; top: 0; white-space: nowrap; }
+
+/* Arrastre (features/board/gesture.ts) */
+.card[data-gesture] { position: relative; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.card[data-lifted] { opacity: .35; }
+.card.card-ghost { position: fixed; z-index: 50; margin: 0; pointer-events: none; cursor: grabbing; box-shadow: var(--shadow); border-color: var(--accent-line); }
+@media (prefers-reduced-motion: no-preference) {
+  .card.card-ghost { animation: lift .14s var(--ease-out) forwards; }
+  .done-check.draw path { stroke-dasharray: 1; animation: draw .4s var(--ease-out) both; }
+  .toast { transition: max-height .2s var(--ease-out), padding .2s, margin .2s, color .2s; }
+}
+@keyframes lift { to { transform: rotate(1.5deg) scale(1.03); } }
+@keyframes draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+
+/* Deslizamiento: el color y el rótulo dicen qué pasará; lleno cuando ya basta con soltar */
+.card[data-swipe]::after { position: absolute; top: 8px; padding: 2px 8px; border-radius: var(--radius-sm); border: 1px solid; background: var(--bg-2); font-size: 11px; font-weight: 600; }
+.card[data-swipe="done"] { border-color: var(--status-done); }
+.card[data-swipe="done"]::after { content: attr(data-done-label); left: 8px; color: var(--status-done); }
+.card[data-swipe="trash"] { border-color: var(--danger-line); }
+.card[data-swipe="trash"]::after { content: attr(data-trash-label); right: 8px; color: var(--danger); }
+.card.is-done[data-swipe="done"]::after { content: none; }
+.card[data-swipe="done"][data-armed]::after { background: var(--status-done); color: var(--bg-0); }
+.card[data-swipe="trash"][data-armed]::after { background: var(--danger); color: var(--bg-0); }
+
+/* Táctil: las columnas se apilan para que deslizar de lado sea de la tarjeta y no del tablero */
+@media (pointer: coarse) and (max-width: 1280px) {
+  .board { grid-template-columns: repeat(2, minmax(0, 1fr)); scroll-snap-type: none; overflow-x: clip; }
+  .column { min-height: 0; }
+  .card[data-gesture] { touch-action: pan-y; }
+}
+@media (pointer: coarse) and (max-width: 600px) {
+  .board { grid-template-columns: minmax(0, 1fr); }
+}
+
+.done-check { width: 14px; height: 14px; flex: none; fill: none; stroke: var(--status-done); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+
+/* Pila de avisos: el más nuevo delante y entero; los anteriores asoman hasta pasar o enfocar */
+.toasts { gap: 4px; width: min(360px, calc(100vw - 32px)); }
+.toast { max-height: 200px; overflow: hidden; flex-shrink: 0; }
+.toasts:not(:hover, :focus-within) { gap: 0; }
+.toasts:not(:hover, :focus-within) .toast:not(:last-child) { max-height: 8px; padding-block: 0; margin-inline: 10px; margin-bottom: -1px; color: transparent; }
+.toasts:not(:hover, :focus-within) .toast:nth-last-child(n + 4) { display: none; }

@@ -1,0 +1,9 @@
+node_modules
+dist
+tablero.db*
+.git
+.github
+docs
+*.md
+Dockerfile
+docker-compose.yml

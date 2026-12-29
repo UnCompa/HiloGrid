@@ -1,0 +1,21 @@
+/* ---------- Responsive ---------- */
+@media (max-width: 900px) {
+  .app { grid-template-columns: minmax(0, 1fr); }
+  .sidebar { display: none; }
+  .mobile-only { display: flex; }
+  .project-select { flex: 1 1 100%; min-width: 0; }
+  .project-select .picker { width: 100%; }
+  .desktop-only { display: none; }
+  .main { padding: 14px 14px 40px; }
+  .board { grid-template-columns: repeat(4, minmax(250px, 80vw)); scroll-snap-type: x proximity; }
+  .column { scroll-snap-align: start; }
+  .drawer { width: 100%; border-left: 0; }
+  .drawer-head { max-height: 60vh; }
+  .search { flex: 1 1 100%; }
+  .fields { grid-template-columns: 1fr 1fr; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* biome-ignore lint/complexity/noImportantStyles: debe ganar a cualquier animación */
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}

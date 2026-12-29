@@ -1,0 +1,17 @@
+import { expect, test } from "bun:test";
+import type { Task } from "../../shared/types";
+import { filterTasks, NO_FILTERS, relationMap, sortTasks } from "./logic";
+
+const task = (id: number, extra: Partial<Task> = {}): Task => ({
+  id, project_id: 1, title: `t${id}`, description: "", status: "todo", priority: "media",
+  assignee: "", created_at: "", activity: 0, blockers: 0, decisions: 0, deps: [], ...extra,
+});
+const tasks = [task(1, { priority: "baja" }), task(2, { priority: "alta", deps: [1], assignee: "Ana", blockers: 1 }), task(3)];
+
+test("filtra, ordena y relaciona", () => {
+  expect(filterTasks(tasks, { ...NO_FILTERS, onlyBlocked: true }).map((t) => t.id)).toEqual([2]);
+  expect(filterTasks(tasks, { ...NO_FILTERS, query: "ana" }).map((t) => t.id)).toEqual([2]);
+  expect(sortTasks(tasks, { key: "priority", dir: "desc" }).map((t) => t.id)).toEqual([2, 3, 1]);
+  const rel = relationMap(tasks, 2);
+  expect([rel(2), rel(1), rel(3)]).toEqual(["self", "up", "dim"]);
+});
