@@ -72,3 +72,19 @@ export type Trash = {
 };
 
 export type TaskPatch = Partial<Pick<Task, "title" | "description" | "status" | "priority" | "assignee" | "deps">>;
+
+/** Entrada de un hilo vista desde el resumen: con su tarea y su proyecto. */
+export type OverviewItem = Pick<Entry, "id" | "task_id" | "kind" | "tag" | "body" | "author" | "created_at"> & { project_id: number; task_title: string };
+export type OverviewProject = Pick<Project, "id" | "name" | "role"> & {
+  status: Record<Status, number>;
+  members: Pick<Member, "user_id" | "name">[];
+};
+/** Resumen de todo lo que el usuario puede ver. `blockers` y `next` van recortados; `*Total` cuenta todos. */
+export type Overview = {
+  projects: OverviewProject[];
+  blockers: OverviewItem[];
+  blockersTotal: number;
+  next: OverviewItem[];
+  nextTotal: number;
+  activity: OverviewItem[];
+};

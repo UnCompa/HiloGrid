@@ -1,14 +1,16 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { UserMenu } from "../features/auth/UserMenu";
 import { BoardToolbar, type View } from "../features/board/BoardToolbar";
 import { GridView } from "../features/board/GridView";
 import { filterTasks, NO_FILTERS, relationMap, type Sort, type SortKey, sortTasks } from "../features/board/logic";
 import { TableView } from "../features/board/TableView";
+import { Overview } from "../features/overview/Overview";
 import { NewProjectForm } from "../features/projects/NewProjectForm";
 import { ProjectHeader } from "../features/projects/ProjectHeader";
 import { Sidebar } from "../features/projects/Sidebar";
 import { TaskThreadDrawer } from "../features/thread/TaskThreadDrawer";
 import { startTour, tourSeen } from "../features/tour/tour";
+import { IconOverview } from "../shared/icons";
 import { Logo } from "../shared/Logo";
 import { cx } from "../shared/lib";
 import { leave } from "../shared/motion";
@@ -22,7 +24,12 @@ export function App({ user }: { user: User }) {
   const { ready, loadError, projects, activeId, tasks } = board;
   const active = projects.find((p) => p.id === activeId);
   const canEdit = !!active && can(active.role, "editor");
-  const menu = <UserMenu user={user} onTour={() => setTimeout(startTour, 100, user.id)} />;
+  const menu = <UserMenu user={user} onTour={() => {
+    setOverview(false); // el recorrido señala el tablero
+    setTimeout(startTour, 100, user.id);
+  }} />;
+  const [overview, setOverview] = useState(false);
+  const pendingTask = useRef<number | null>(null); // tarea a abrir cuando cambie el proyecto
 
   const [view, setView] = useState<View>(() => (localStorage.getItem("hg.view") as View) || "grid");
   const [sort, setSort] = useState<Sort>({ key: "status", dir: "asc" });
@@ -35,8 +42,9 @@ export function App({ user }: { user: User }) {
   useEffect(() => localStorage.setItem("hg.view", view), [view]);
   // biome-ignore lint/correctness/useExhaustiveDependencies: activeId es el disparador del reinicio
   useEffect(() => {
-    setOpenId(null);
-    setFocusId(null);
+    setOpenId(pendingTask.current);
+    setFocusId(pendingTask.current);
+    pendingTask.current = null;
     setFilters((f) => ({ ...f, assignee: "all" }));
   }, [activeId]);
 
@@ -67,21 +75,44 @@ export function App({ user }: { user: User }) {
   const onSort = (key: SortKey) =>
     setSort((s) => (s.key === key ? { key, dir: s.dir === "asc" ? "desc" : "asc" } : { key, dir: key === "title" || key === "assignee" ? "asc" : "desc" }));
 
+  const showOverview = () =>
+    closeDrawer(() => {
+      setCreating(false);
+      setOverview(true);
+    });
+  /** Del resumen (o la barra lateral) al tablero de un proyecto y, si se pide, a una tarea. */
+  const goTo = (projectId = activeId, taskId: number | null = null) => {
+    setOverview(false);
+    if (projectId === null || projectId === activeId) {
+      setOpenId(taskId);
+      setFocusId(taskId);
+    } else {
+      pendingTask.current = taskId;
+      board.setActiveId(projectId);
+    }
+  };
+  const overviewButton = (className: string) => (
+    <button type="button" className={cx(className, overview && "active")} aria-current={overview ? "page" : undefined} onClick={showOverview}>
+      <IconOverview />
+      {t.overview.title}
+    </button>
+  );
+
   useKeyboardShortcuts({
     onEscape: () => (creating ? setCreating(false) : closeDrawer()),
     onStep: (dir) => {
-      if (!navOrder.length) return;
+      if (overview || !navOrder.length) return;
       const i = navOrder.findIndex((t) => t.id === focusId);
       const next = navOrder[i === -1 ? (dir === 1 ? 0 : navOrder.length - 1) : Math.min(Math.max(i + dir, 0), navOrder.length - 1)];
       setFocusId(next.id);
       if (openId !== null) setOpenId(next.id); // con el hilo abierto, el foco lo sigue
     },
     onEnter: () => {
-      if (focusId === null) return false;
+      if (overview || focusId === null) return false;
       setOpenId(focusId);
       return true;
     },
-    onNew: () => canEdit && setCreating(true),
+    onNew: () => !overview && canEdit && setCreating(true),
   });
 
   useEffect(() => {
@@ -105,7 +136,7 @@ export function App({ user }: { user: User }) {
 
   return (
     <div className={cx("app", openTask && "has-drawer")}>
-      <Sidebar menu={menu} projects={projects} activeId={activeId} onSelect={board.setActiveId} onCreate={board.createProject} />
+      <Sidebar menu={menu} overviewLink={overviewButton("overview-link")} projects={projects} activeId={overview ? null : activeId} onSelect={goTo} onCreate={board.createProject} />
 
       <main className="main">
         {!ready ? (
@@ -126,9 +157,12 @@ export function App({ user }: { user: User }) {
             <NewProjectForm onCreate={board.createProject} placeholder={t.project.name} withButton />
             <div className="mobile-only">{menu}</div>
           </div>
+        ) : overview ? (
+          <Overview projects={projects} menu={menu} onOpen={(id, taskId) => goTo(id || undefined, taskId)} />
         ) : (
           <>
             <header className="topbar">
+              {overviewButton("ghost mobile-only overview-entry")}
               <ProjectHeader menu={menu} project={active} projects={projects} onSelect={board.setActiveId} onRename={board.renameProject} onDelete={board.deleteProject} />
               <BoardToolbar filters={filters} onFilters={setFilters} assignees={assignees} view={view} onView={setView} onNew={canEdit ? () => setCreating(true) : undefined} />
               {creating && canEdit && (

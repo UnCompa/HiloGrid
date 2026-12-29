@@ -272,6 +272,54 @@ if (!serverUrl) {
   await call("DELETE", `/api/users/${tito.id}`);
 }
 
+// ---------- Resumen ----------
+{
+  const overview = async (who = call) => (await who("GET", "/api/overview")).json;
+  const base = await overview();
+  const pid = (await call("POST", "/api/projects", { name: "Resumen" })).json.id;
+  const make = async (title: string) => (await call("POST", `/api/projects/${pid}/tasks`, { title })).json.id as number;
+  const [one, two] = [await make("uno"), await make("dos")];
+  await call("PATCH", `/api/tasks/${two}`, { status: "done" });
+  const block = (await call("POST", `/api/tasks/${one}/thread`, { body: "trabado", tag: "blocker" })).json;
+  await call("POST", `/api/tasks/${one}/thread`, { body: "seguir", tag: "next" });
+  await call("POST", `/api/tasks/${two}/thread`, { body: "ya hecho", tag: "next" });
+  const mine = (o: any) => o.projects.find((p: any) => p.id === pid);
+  const bodies = (list: any[]) => list.filter((i) => i.project_id === pid).map((i) => i.body);
+
+  let o = await overview();
+  assert.deepEqual(mine(o).status, { todo: 1, doing: 0, review: 0, done: 1 });
+  assert.deepEqual(mine(o).members.map((m: any) => m.name), ["Admin"]);
+  assert.deepEqual([bodies(o.blockers), bodies(o.next)], [["trabado"], ["seguir"]]);
+  assert.deepEqual([o.blockersTotal, o.nextTotal], [base.blockersTotal + 1, base.nextTotal + 1]);
+  assert.equal(o.activity[0].body, "ya hecho");
+  assert.equal(o.activity[0].task_title, "dos");
+
+  // Solo lo que el usuario puede ver
+  const ana = { username: "ana", name: "Ana", password: "secreto123" };
+  const { id: anaId } = (await call("POST", "/api/users", ana)).json;
+  const asAna = client();
+  await asAna("POST", "/api/auth/login", ana);
+  assert.deepEqual(await overview(asAna), { projects: [], blockers: [], blockersTotal: 0, next: [], nextTotal: 0, activity: [] });
+  await call("PUT", `/api/projects/${pid}/members`, { username: "ana", role: "viewer" });
+  o = await overview(asAna);
+  assert.deepEqual(o.projects.map((p: any) => [p.id, p.role]), [[pid, "viewer"]]);
+  assert.equal(o.blockersTotal, 1);
+  assert.ok(o.activity.every((i: any) => i.project_id === pid));
+
+  // Ni la papelera ni los bloqueos resueltos
+  await call("PATCH", `/api/entries/${block.id}`, { resolved: true });
+  assert.equal((await overview(asAna)).blockersTotal, 0);
+  await call("DELETE", `/api/tasks/${one}`);
+  o = await overview(asAna);
+  assert.deepEqual([mine(o).status.todo, o.nextTotal, o.activity.some((i: any) => i.task_id === one)], [0, 0, false]);
+  await call("DELETE", `/api/projects/${pid}`);
+  assert.deepEqual((await overview(asAna)).projects, []);
+  assert.equal(mine(await overview()), undefined);
+  await call("DELETE", `/api/trash/projects/${pid}`);
+  await call("DELETE", `/api/users/${anaId}`);
+  assert.equal((await client()("GET", "/api/overview")).status, 401);
+}
+
 // ---------- Permisos ----------
 assert.equal((await call("POST", "/api/users", { username: "eva", name: "Eva", password: "corta" })).status, 400);
 const eva = (await call("POST", "/api/users", { username: "eva", name: "Eva", password: "secreto123" })).json;

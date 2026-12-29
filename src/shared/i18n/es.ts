@@ -126,6 +126,20 @@ export const es = {
     loadFailed: "No se cargaron los miembros",
     changeFailed: "No se cambió el acceso",
   },
+  overview: {
+    title: "Resumen",
+    back: "Tablero",
+    tasks: "Tareas",
+    completion: "Completado",
+    openBlockers: "Bloqueos abiertos",
+    byStatus: "Tareas por estado",
+    activity: "Actividad reciente",
+    noBlockers: "Nada bloqueado.",
+    noNext: "Sin siguientes pasos pendientes.",
+    noActivity: "Todavía no hay actividad.",
+    shown: (shown: number, total: number) => `Se muestran ${shown} de ${total}.`,
+    loadFailed: "No se cargó el resumen",
+  },
   shortcuts: { move: "mover", open: "abrir", new: "nueva", close: "cerrar" },
 
   board: {

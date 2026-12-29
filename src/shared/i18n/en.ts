@@ -176,6 +176,20 @@ export const en: Dict = {
     loadFailed: "Couldn't load the members",
     changeFailed: "Access not changed",
   },
+  overview: {
+    title: "Overview",
+    back: "Board",
+    tasks: "Tasks",
+    completion: "Completed",
+    openBlockers: "Open blockers",
+    byStatus: "Tasks by status",
+    activity: "Recent activity",
+    noBlockers: "Nothing is blocked.",
+    noNext: "No pending next steps.",
+    noActivity: "No activity yet.",
+    shown: (shown, total) => `Showing ${shown} of ${total}.`,
+    loadFailed: "Couldn't load the overview",
+  },
   shortcuts: { move: "move", open: "open", new: "new", close: "close" },
 
   board: {

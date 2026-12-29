@@ -8,16 +8,19 @@ import { t } from "../../shared/i18n";
 
 type Props = {
   menu: ReactNode;
+  /** Acceso al resumen, encima de la lista. */
+  overviewLink: ReactNode;
   projects: Project[];
   activeId: number | null;
   onSelect: (id: number) => void;
   onCreate: (name: string) => Promise<boolean>;
 };
 
-export function Sidebar({ menu, projects, activeId, onSelect, onCreate }: Props) {
+export function Sidebar({ menu, overviewLink, projects, activeId, onSelect, onCreate }: Props) {
   return (
     <aside className="sidebar">
       <Logo />
+      {overviewLink}
       <nav data-tour="projects">
         <div className="side-label">{t.project.projects}</div>
         <ul ref={animateList}>

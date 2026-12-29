@@ -1,6 +1,6 @@
 import type { ErrorCode } from "../../shared/errors";
 import { t } from "./i18n";
-import type { ApiToken, Entry, Member, Project, Role, Status, Tag, Task, TaskPatch, Trash, User } from "./types";
+import type { ApiToken, Entry, Member, Overview, Project, Role, Status, Tag, Task, TaskPatch, Trash, User } from "./types";
 
 /** Se emite cuando la sesión deja de valer. */
 export const UNAUTHORIZED = "hg:unauthorized";
@@ -42,6 +42,7 @@ export const api = {
   deleteUser: (id: number) => req(`/api/users/${id}`, "DELETE"),
 
   projects: () => req<Project[]>("/api/projects"),
+  overview: () => req<Overview>("/api/overview"),
   createProject: (name: string) => req<Project>("/api/projects", "POST", { name }),
   renameProject: (id: number, name: string) => req(`/api/projects/${id}`, "PATCH", { name }),
   deleteProject: (id: number) => req(`/api/projects/${id}`, "DELETE"),

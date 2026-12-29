@@ -10,6 +10,7 @@ import { userRoutes } from "./modules/auth/users";
 import { publish } from "./modules/events/bus";
 import { eventRoutes } from "./modules/events/routes";
 import { mcpRoutes } from "./modules/mcp/routes";
+import { overviewRoutes } from "./modules/overview/routes";
 import { projectRoutes } from "./modules/projects/routes";
 import { taskRoutes } from "./modules/tasks/routes";
 import { threadRoutes } from "./modules/thread/routes";
@@ -29,6 +30,7 @@ export function createApp(store: Store, { setupCode }: { setupCode: string }) {
   api.route("/events", eventRoutes(store));
   api.route("/users", userRoutes(store));
   api.route("/projects", projectRoutes(store));
+  api.route("/overview", overviewRoutes(store));
   api.route("/", taskRoutes(store));
   api.route("/", threadRoutes(store));
   api.route("/trash", trashRoutes(store));
