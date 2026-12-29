@@ -1,8 +1,13 @@
 // Prueba de humo de la API. Se ejecuta igual en ambos runtimes:
 //   bun server/smoke.ts     |     tsx server/smoke.ts
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { sql } from "drizzle-orm";
 
+const tmp = mkdtempSync(join(tmpdir(), "hilogrid-smoke-"));
 // Con DATABASE_URL se prueba contra Postgres, en una base desechable para no tocar la de nadie.
 const serverUrl = process.env.DATABASE_URL;
 let dropDatabase = async () => {};
@@ -229,6 +234,86 @@ assert.equal((await asEva("GET", "/api/projects")).status, 401);
 assert.equal((await rpc("tools/list", {})).status, 401);
 await call("POST", "/api/auth/logout", {});
 assert.equal((await call("GET", "/api/projects")).status, 401);
+
+// ---------- Caducidad y revocación de tokens ----------
+{
+  const [s, pg] = [await openDb(join(tmp, "cuenta.db")), !!serverUrl];
+  await initSchema(s);
+  const target = createApp(s, { setupCode: "codigo" });
+  const root = client(target);
+  await root("POST", "/api/auth/setup", { ...account, code: "codigo" }); // con Postgres ya existe
+  assert.equal((await root("POST", "/api/auth/login", account)).status, 200);
+  const zoe = (await root("POST", "/api/users", { username: "zoe", name: "Zoe", password: "secreto123" })).json;
+  const signIn = async (password: string) => {
+    const c = client(target);
+    return { c, status: (await c("POST", "/api/auth/login", { username: "zoe", password })).status };
+  };
+  const mcp = async (token: string) =>
+    (
+      await target.request("/mcp", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Accept: "application/json, text/event-stream", Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/list", params: {} }),
+      })
+    ).status;
+  const exec = (statement: string) =>
+    s.sqlite ? s.sqlite.run(sql.raw(statement)) : s.tx((db) => (db as unknown as { execute(q: unknown): Promise<unknown> }).execute(sql.raw(statement)));
+  const daysLeft = (t: { expires_at: string }) => Math.round((Date.parse(t.expires_at) - Date.now()) / 86_400_000);
+
+  const { c: one } = await signIn("secreto123");
+  const byDefault = (await one("POST", "/api/auth/tokens", { name: "a" })).json;
+  assert.equal(daysLeft(byDefault), 90);
+  assert.equal(daysLeft((await one("POST", "/api/auth/tokens", { name: "b", days: 365 })).json), 365);
+  for (const days of [7, "30", -1]) assert.equal((await one("POST", "/api/auth/tokens", { name: "c", days })).status, 400);
+  assert.equal(await mcp(byDefault.token), 200);
+  await exec(`UPDATE api_tokens SET expires_at = '2000-01-01T00:00:00.000Z' WHERE id = ${byDefault.id}`);
+  assert.equal(await mcp(byDefault.token), 401, "token caducado");
+
+  // Migración: base sin la columna; el token que ya existía recibe 90 días
+  const old = (await one("POST", "/api/auth/tokens", { name: "antiguo", days: 30 })).json;
+  await exec("ALTER TABLE api_tokens DROP COLUMN expires_at");
+  await initSchema(s);
+  await initSchema(s);
+  assert.deepEqual((await one("GET", "/api/auth/tokens")).json.map(daysLeft), [90, 90, 90]);
+  assert.equal(await mcp(old.token), 200);
+
+  // Cambiar la contraseña: cierra las demás sesiones y revoca los tokens
+  const { c: two } = await signIn("secreto123");
+  assert.equal((await one("POST", "/api/auth/password", { current: "secreto123", password: "secreto456" })).status, 200);
+  assert.equal((await one("GET", "/api/projects")).status, 200, "la sesión actual sigue");
+  assert.equal((await two("GET", "/api/projects")).status, 401);
+  assert.equal(await mcp(old.token), 401);
+
+  // Restablecerla un administrador cierra todas
+  const afterChange = (await one("POST", "/api/auth/tokens", { name: "d" })).json.token;
+  assert.equal((await root("PATCH", `/api/users/${zoe.id}`, { password: "secreto789" })).status, 200);
+  assert.equal((await one("GET", "/api/projects")).status, 401);
+  assert.equal(await mcp(afterChange), 401);
+
+  // Comando de consola: lee de la entrada estándar o genera la contraseña
+  const cli = (username: string, input: string) =>
+    spawnSync(process.execPath, [...process.execArgv, "server/reset-password.ts", username], {
+      input,
+      encoding: "utf8",
+      env: { ...process.env, DB_PATH: join(tmp, pg ? "no-existe.db" : "cuenta.db") },
+    });
+  const { c: three } = await signIn("secreto789");
+  const beforeCli = (await three("POST", "/api/auth/tokens", { name: "e" })).json.token;
+  assert.equal(cli("nadie", "secreto000\n").status, 1);
+  assert.equal(cli("zoe", "corta\n").status, 1);
+  assert.equal((await three("GET", "/api/projects")).status, 200, "un intento fallido no cambia nada");
+  const read = cli("ZOE", "desde consola\n");
+  assert.equal(read.status, 0, read.stderr);
+  assert.ok(!read.stdout.includes("desde consola"));
+  assert.equal((await three("GET", "/api/projects")).status, 401);
+  assert.equal(await mcp(beforeCli), 401);
+  assert.equal((await signIn("desde consola")).status, 200);
+  const generated = cli("zoe", "").stdout.match(/Contraseña generada: (\S+)/)![1];
+  assert.equal((await signIn(generated)).status, 200);
+  if (!pg) assert.equal(spawnSync(process.execPath, [...process.execArgv, "server/reset-password.ts", "zoe"], { input: "", env: { ...process.env, DB_PATH: join(tmp, "no-existe.db") } }).status, 1, "no crea una base vacía");
+  await s.close();
+}
+rmSync(tmp, { recursive: true, force: true });
 
 console.log(`✓ API OK en ${runtime} con ${serverUrl ? "Postgres" : "SQLite"}`);
 await store.close();

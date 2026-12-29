@@ -25,7 +25,7 @@ export const api = {
   logout: () => req("/api/auth/logout", "POST", {}),
   changePassword: (current: string, password: string) => req("/api/auth/password", "POST", { current, password }),
   tokens: () => req<ApiToken[]>("/api/auth/tokens"),
-  createToken: (name: string) => req<ApiToken & { token: string }>("/api/auth/tokens", "POST", { name }),
+  createToken: (name: string, days: number) => req<ApiToken & { token: string }>("/api/auth/tokens", "POST", { name, days }),
   deleteToken: (id: number) => req(`/api/auth/tokens/${id}`, "DELETE"),
 
   users: () => req<User[]>("/api/users"),

@@ -15,6 +15,7 @@
     "test": "bun server/smoke.ts && bun test src && tsx server/smoke.ts",
     "test:bun": "bun server/smoke.ts",
     "test:node": "tsx server/smoke.ts",
+    "reset-password": "tsx server/reset-password.ts",
     "lint": "biome lint"
   },
   "dependencies": {

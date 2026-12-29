@@ -85,4 +85,5 @@ que aparece en la consola.
 Opciones: PORT (puerto), HOST (interfaz, p. ej. 127.0.0.1) y DB_PATH (archivo de datos).
 Para dejarlo como servicio permanente y más opciones: docs/despliegue.md
 Para actualizar, vuelve a ejecutar este instalador.
+Contraseña olvidada: $( [ "$RUNTIME" = bun ] && echo "bun server/reset-password.ts" || echo "npm run reset-password" ) <usuario>
 MSG

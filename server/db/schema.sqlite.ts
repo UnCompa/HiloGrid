@@ -59,6 +59,7 @@ export const apiTokens = sqliteTable("api_tokens", {
   name: text("name").notNull(),
   token_hash: text("token_hash").notNull(),
   created_at: createdAt(),
+  expires_at: text("expires_at").notNull(),
 });
 
 export const projectMembers = sqliteTable(

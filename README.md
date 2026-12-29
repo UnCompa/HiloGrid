@@ -72,6 +72,7 @@ npx -y npm@10 install --package-lock-only --ignore-scripts && rm bun.lock && bun
 | `start:bun` / `start:node`        | Sirve la API y `dist/` (`start` equivale a `start:bun`)         |
 | `test` · `test:bun` · `test:node` | Prueba de humo de la API; `test` la corre en ambos runtimes     |
 | `typecheck`                       | Comprueba los tipos con TypeScript                              |
+| `reset-password <usuario>`        | Restablece una contraseña desde la consola del servidor         |
 | `lint`                            | Revisa el código con Biome                                      |
 
 ### Variables de entorno
@@ -95,9 +96,23 @@ El administrador crea las cuentas (botón **Usuarios**) y ve todos los proyectos
 
 Quien crea un proyecto es su propietario. Los cambios de otras personas aparecen solos, sin recargar.
 
+### Contraseñas
+
+Cada persona cambia la suya en **Cuenta** y el administrador puede restablecer las de los demás en **Usuarios**. En ambos casos se cierran las demás sesiones de ese usuario y se revocan sus tokens.
+
+Si el administrador olvida la suya, se restablece desde el servidor. La contraseña se pide sin mostrarla (vacía, se genera una):
+
+```bash
+npm run reset-password admin                                  # Node
+bun server/reset-password.ts admin                            # Bun
+docker compose exec hilogrid npm run reset-password admin     # Docker Compose
+```
+
+Más detalle en la [guía de despliegue](docs/despliegue.md#recuperar-una-contraseña).
+
 ## Agentes (MCP)
 
-HiloGrid expone un servidor [MCP](https://modelcontextprotocol.io) en `/mcp`. Crea un token en **Cuenta** y conéctalo, por ejemplo con Claude Code:
+HiloGrid expone un servidor [MCP](https://modelcontextprotocol.io) en `/mcp`. Crea un token en **Cuenta** (caduca a los 30, 90 o 365 días; 90 por defecto) y conéctalo, por ejemplo con Claude Code:
 
 ```bash
 claude mcp add --transport http hilogrid http://localhost:3000/mcp --header "Authorization: Bearer TU_TOKEN"

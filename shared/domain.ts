@@ -29,7 +29,10 @@ export const can = (role: Role, needed: Role) => ROLE_KEYS.indexOf(role) >= ROLE
 
 export type User = { id: number; username: string; name: string; is_admin: boolean };
 export type Member = { user_id: number; username: string; name: string; role: Role };
-export type ApiToken = { id: number; name: string; created_at: string };
+export type ApiToken = { id: number; name: string; created_at: string; expires_at: string };
+/** Duraciones que se pueden elegir al crear un token. */
+export const TOKEN_DAYS = [30, 90, 365] as const;
+export const DEFAULT_TOKEN_DAYS = 90;
 
 export type Status = (typeof STATUSES)[number]["key"];
 export type Priority = (typeof PRIORITIES)[number]["key"];
