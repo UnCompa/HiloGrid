@@ -19,10 +19,11 @@ export const insertUser = async (db: Db, values: typeof users.$inferInsert): Pro
   (await db.insert(users).values(values).returning(publicColumns))[0];
 export const deleteUser = async (db: Db, id: number) => (await db.delete(users).where(eq(users.id, id)).returning()).length > 0;
 
-/** Cambia la contraseña y cierra las demás sesiones del usuario. */
+/** Cambia la contraseña, cierra las demás sesiones del usuario y revoca sus tokens. */
 export async function setPassword(db: Db, id: number, password_hash: string, keepSession = "") {
   const found = (await db.update(users).set({ password_hash }).where(eq(users.id, id)).returning()).length > 0;
   await db.delete(sessions).where(and(eq(sessions.user_id, id), ne(sessions.token_hash, hashToken(keepSession))));
+  await db.delete(apiTokens).where(eq(apiTokens.user_id, id));
   return found;
 }
 
@@ -45,14 +46,21 @@ export const userBySession = async (db: Db, token: string): Promise<User | undef
   )[0];
 
 export const userByApiToken = async (db: Db, token: string): Promise<User | undefined> =>
-  (await db.select(publicColumns).from(apiTokens).innerJoin(users, eq(users.id, apiTokens.user_id)).where(eq(apiTokens.token_hash, hashToken(token))))[0];
+  (
+    await db
+      .select(publicColumns)
+      .from(apiTokens)
+      .innerJoin(users, eq(users.id, apiTokens.user_id))
+      .where(and(eq(apiTokens.token_hash, hashToken(token)), gt(apiTokens.expires_at, new Date().toISOString())))
+  )[0];
 
-const tokenColumns = { id: apiTokens.id, name: apiTokens.name, created_at: apiTokens.created_at };
+const tokenColumns = { id: apiTokens.id, name: apiTokens.name, created_at: apiTokens.created_at, expires_at: apiTokens.expires_at };
 export const listTokens = async (db: Db, userId: number) => db.select(tokenColumns).from(apiTokens).where(eq(apiTokens.user_id, userId));
 
-export async function createApiToken(db: Db, user_id: number, name: string) {
+export async function createApiToken(db: Db, user_id: number, name: string, days: number) {
   const token = `hg_${newToken()}`;
-  const [row] = await db.insert(apiTokens).values({ user_id, name, token_hash: hashToken(token) }).returning(tokenColumns);
+  const expires_at = new Date(Date.now() + days * 86_400_000).toISOString();
+  const [row] = await db.insert(apiTokens).values({ user_id, name, token_hash: hashToken(token), expires_at }).returning(tokenColumns);
   return { ...row, token }; // el valor en claro solo se ve aquí
 }
 export const deleteToken = async (db: Db, userId: number, id: number) =>

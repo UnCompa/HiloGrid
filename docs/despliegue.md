@@ -11,6 +11,7 @@ HiloGrid es un único proceso (API + interfaz) con SQLite o, si lo prefieres, Po
 - [Dejarlo como servicio](#dejarlo-como-servicio)
 - [Proxy inverso y seguridad](#proxy-inverso-y-seguridad)
 - [Copias de seguridad y actualización](#copias-de-seguridad-y-actualización)
+- [Recuperar una contraseña](#recuperar-una-contraseña)
 - [Dispositivos ARM y con pocos recursos](#dispositivos-arm-y-con-pocos-recursos)
 - [Solución de problemas](#solución-de-problemas)
 
@@ -277,6 +278,26 @@ docker compose start hilogrid
 
 Los cambios de esquema de SQLite se migran solos al arrancar.
 
+## Recuperar una contraseña
+
+Si el administrador olvida su contraseña (o quieres restablecer cualquier otra sin entrar en la web), ejecuta en el servidor, desde la carpeta de HiloGrid:
+
+| Instalación | Comando |
+| --- | --- |
+| Instalador o manual con Node | `npm run reset-password admin` |
+| Instalador o manual con Bun | `bun server/reset-password.ts admin` |
+| Docker Compose | `docker compose exec hilogrid npm run reset-password admin` |
+| `docker run` | `docker exec -it hilogrid npm run reset-password admin` |
+
+Cambia `admin` por el usuario (si no existe, el comando lista los que hay). Pide la contraseña dos veces sin mostrarla; si la dejas vacía, genera una y la imprime. No se admite como argumento, para que no quede en el historial del shell ni en la lista de procesos. Sin terminal, la lee de la entrada estándar (`npm run reset-password admin < archivo`; con Docker, `exec -T` o `-i`); si llega vacía, la genera. No hace falta parar la app. Al terminar se cierran las sesiones del usuario y se revocan sus tokens de agente.
+
+El comando debe usar la misma base que la app. Si el servicio define `DB_PATH` o `DATABASE_URL`, pásalas igual (la primera línea que imprime dice qué base está usando) y, con SQLite, ejecútalo con el mismo usuario del servicio. Por ejemplo, con el servicio OpenRC de arriba:
+
+```bash
+cd /opt/hilogrid
+su -s /bin/sh hilogrid -c 'DB_PATH=/var/lib/hilogrid/tablero.db node_modules/.bin/tsx server/reset-password.ts admin'
+```
+
 ## Dispositivos ARM y con pocos recursos
 
 Sirve para placas (Raspberry Pi…) y para entornos Linux sobre teléfonos Android o contenedores ligeros basados en Alpine (musl).
@@ -293,6 +314,7 @@ Sirve para placas (Raspberry Pi…) y para entornos Linux sobre teléfonos Andro
 | --- | --- |
 | `No such built-in module: node:sqlite` | Node anterior a 22.16. Actualiza Node (`node -v`). |
 | `Cannot find native binding … rolldown` | Tienes Vite 8 en una plataforma sin binario (p. ej. ARM de 32 bits con musl). Usa el `package.json` actual, que fija Vite 7. |
+| He olvidado la contraseña | Ver [Recuperar una contraseña](#recuperar-una-contraseña). |
 | `EADDRINUSE` | El puerto está ocupado. Cambia `PORT`. |
 | No abre desde otro dispositivo | Revisa que `HOST` no sea `127.0.0.1` y que el firewall permita el puerto. |
 | Docker: `unable to open database file` | La carpeta montada en `/data` no es escribible por el UID 1000. `chown 1000:1000` o usa un volumen con nombre. |

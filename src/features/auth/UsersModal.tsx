@@ -79,7 +79,7 @@ export function UsersModal({ me, onClose }: { me: User; onClose: () => void }) {
           input={{ label: "Contraseña nueva", initial: "", maxLength: LIMITS.password, type: "password" }}
           onClose={() => setResetting(null)}
           onConfirm={async (password) => {
-            if (await attempt("No se cambió la contraseña", () => api.resetPassword(resetting.id, password))) notify("Contraseña cambiada");
+            if (await attempt("No se cambió la contraseña", () => api.resetPassword(resetting.id, password))) notify("Contraseña cambiada: sus sesiones y tokens quedan revocados");
           }}
         />
       )}

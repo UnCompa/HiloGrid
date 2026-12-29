@@ -109,6 +109,16 @@ function initSqlite(db: Db) {
     token_hash TEXT NOT NULL UNIQUE,
     created_at TEXT NOT NULL DEFAULT (${NOW})
   )`);
+
+  // Migración: los tokens no caducaban. Los existentes reciben 90 días desde ahora.
+  if (!db.get(sql.raw("SELECT 1 AS x FROM pragma_table_info('api_tokens') WHERE name = 'expires_at'"))) {
+    db.transaction((tx) => {
+      // '' = caducado: un alta sin fecha (versión anterior de la app) no queda eterna.
+      tx.run(sql.raw("ALTER TABLE api_tokens ADD COLUMN expires_at TEXT NOT NULL DEFAULT ''"));
+      tx.run(sql.raw("UPDATE api_tokens SET expires_at = strftime('%Y-%m-%dT%H:%M:%fZ','now','+90 days')"));
+    });
+  }
+
   exec(`CREATE TABLE IF NOT EXISTS project_members (
     project_id INTEGER NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
     user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,

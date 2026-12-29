@@ -2,7 +2,7 @@
 import { type Context, Hono } from "hono";
 import { deleteCookie, getCookie, setCookie } from "hono/cookie";
 import { HTTPException } from "hono/http-exception";
-import { LIMITS } from "../../../shared/domain";
+import { DEFAULT_TOKEN_DAYS, LIMITS, TOKEN_DAYS } from "../../../shared/domain";
 import type { Store } from "../../db";
 import { badRequest, forbidden, idParam, notFound, readBody, required } from "../../http";
 import { hashPassword, verifyPassword } from "./crypto";
@@ -62,7 +62,12 @@ export function authRoutes(store: Store, setupCode: string) {
         throw new HTTPException(401, { message: "Usuario o contraseña incorrectos" });
       }
       failures.delete(key);
-      setSessionCookie(c, await store.tx((db) => repo.createSession(db, user.id)));
+      const session = await store.tx(async (db) => {
+        // Si la contraseña cambió mientras se verificaba, la antigua ya no abre sesión.
+        if ((await repo.passwordHash(db, user.id)) !== user.password_hash) throw new HTTPException(401, { message: "Usuario o contraseña incorrectos" });
+        return repo.createSession(db, user.id);
+      });
+      setSessionCookie(c, session);
       return c.json({ ok: true });
     })
     .post("/logout", async (c) => {
@@ -82,8 +87,11 @@ export function authRoutes(store: Store, setupCode: string) {
     })
     .get("/tokens", signedIn, async (c) => c.json(await store.tx((db) => repo.listTokens(db, c.var.user.id))))
     .post("/tokens", signedIn, async (c) => {
-      const name = required(await readBody(c), "name", LIMITS.person, "Ponle un nombre al token");
-      return c.json(await store.tx((db) => repo.createApiToken(db, c.var.user.id, name)), 201);
+      const body = await readBody(c);
+      const name = required(body, "name", LIMITS.person, "Ponle un nombre al token");
+      const days = body.days ?? DEFAULT_TOKEN_DAYS;
+      if (!TOKEN_DAYS.some((d) => d === days)) throw badRequest(`Caducidad: elige ${TOKEN_DAYS.join(", ")} días`);
+      return c.json(await store.tx((db) => repo.createApiToken(db, c.var.user.id, name, days as number)), 201);
     })
     .delete("/tokens/:id", signedIn, async (c) => {
       const id = idParam(c);

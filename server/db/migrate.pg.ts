@@ -42,6 +42,13 @@ export const PG_SCHEMA = [
   "CREATE UNIQUE INDEX IF NOT EXISTS idx_users_username ON users (lower(username))",
   `CREATE TABLE IF NOT EXISTS sessions (token_hash TEXT PRIMARY KEY, user_id ${ref("users")}, expires_at TEXT NOT NULL)`,
   `CREATE TABLE IF NOT EXISTS api_tokens (${id}, user_id ${ref("users")}, name TEXT NOT NULL, token_hash TEXT NOT NULL UNIQUE, created_at TEXT NOT NULL)`,
+  // Migración: los tokens no caducaban. Los existentes reciben 90 días; '' (sin fecha) cuenta como caducado.
+  `DO $$ BEGIN
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = current_schema() AND table_name = 'api_tokens' AND column_name = 'expires_at') THEN
+      ALTER TABLE api_tokens ADD COLUMN expires_at TEXT NOT NULL DEFAULT '';
+      UPDATE api_tokens SET expires_at = to_char((now() + interval '90 days') AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"');
+    END IF;
+  END $$`,
   `CREATE TABLE IF NOT EXISTS project_members (
     project_id ${ref("projects")},
     user_id ${ref("users")},
