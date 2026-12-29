@@ -14,7 +14,12 @@ export type ChangeText = {
   assignee: (from: string, to: string) => string;
   depends: (title: string) => string;
   undepends: (title: string) => string;
+  commit: (sha: string, repo: string, title: string) => string;
+  pr: (state: PrState, number: number | string, repo: string, title: string) => string;
 };
+
+export type PrState = "open" | "merged" | "closed";
+const PR_ES: Record<PrState, string> = { open: "abierto", merged: "fusionado", closed: "cerrado" };
 
 const UNASSIGNED = "Sin asignar";
 
@@ -26,13 +31,15 @@ export const CHANGE_ES: ChangeText = {
   assignee: (from, to) => `Responsable: ${from || UNASSIGNED} → ${to || UNASSIGNED}`,
   depends: (title) => `Ahora depende de «${title}»`,
   undepends: (title) => `Ya no depende de «${title}»`,
+  commit: (sha, repo, title) => `Commit ${sha} en ${repo}: «${title}»`,
+  pr: (state, number, repo, title) => `PR #${number} ${PR_ES[state]} en ${repo}: «${title}»`,
 };
 
 const statusKey = (label: string) => STATUSES.find((s) => s.label === label)?.key;
 const priorityKey = (label: string) => PRIORITIES.find((p) => p.label === label)?.key;
 const person = (name: string) => (name === UNASSIGNED ? "" : name);
 
-const PATTERNS: [RegExp, (to: ChangeText, a: string, b: string) => string | undefined][] = [
+const PATTERNS: [RegExp, (to: ChangeText, ...parts: string[]) => string | undefined][] = [
   [/^Tarea creada$/, (to) => to.created],
   [/^Título: «(.*)» → «(.*)»$/s, (to, a, b) => to.title(a, b)],
   [
@@ -52,13 +59,27 @@ const PATTERNS: [RegExp, (to: ChangeText, a: string, b: string) => string | unde
   [/^Responsable: (.+) → (.+)$/s, (to, a, b) => to.assignee(person(a), person(b))],
   [/^Ahora depende de «(.*)»$/s, (to, a) => to.depends(a)],
   [/^Ya no depende de «(.*)»$/s, (to, a) => to.undepends(a)],
+  [/^Commit (\S+) en (\S+): «(.*)»$/s, (to, a, b, c) => to.commit(a, b, c)],
+  [
+    /^PR #(\d+) (\S+) en (\S+): «(.*)»$/s,
+    (to, a, b, c, d) => {
+      const state = (Object.keys(PR_ES) as PrState[]).find((s) => PR_ES[s] === b);
+      return state && to.pr(state, a, c, d);
+    },
+  ],
 ];
 
 /** Traduce el texto de una entrada `change`. Lo que no reconoce se muestra tal cual. */
 export function translateChange(body: string, to: ChangeText) {
   for (const [pattern, build] of PATTERNS) {
     const match = body.match(pattern);
-    if (match) return build(to, match[1], match[2]) ?? body;
+    if (match) return build(to, ...match.slice(1)) ?? body;
   }
   return body;
+}
+
+/** Separa el enlace de las entradas del webhook. Ninguna otra empieza así, por lo que un título de tarea no puede colar un enlace. */
+export function splitGithubUrl(body: string): [text: string, url?: string] {
+  const match = body.match(/^((?:Commit|PR) .*) (https:\/\/github\.com\/\S*)$/s);
+  return match ? [match[1], match[2]] : [body];
 }

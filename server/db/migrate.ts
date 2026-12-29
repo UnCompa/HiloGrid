@@ -125,4 +125,16 @@ function initSqlite(db: Db) {
     role TEXT NOT NULL CHECK (role IN ('viewer','editor','owner')),
     PRIMARY KEY (project_id, user_id)
   )`);
+
+  // ---------- Webhook de GitHub ----------
+  exec(`CREATE TABLE IF NOT EXISTS webhooks (
+    project_id INTEGER PRIMARY KEY REFERENCES projects(id) ON DELETE CASCADE,
+    secret TEXT NOT NULL,
+    created_at TEXT NOT NULL DEFAULT (${NOW})
+  )`);
+  exec(`CREATE TABLE IF NOT EXISTS webhook_refs (
+    task_id INTEGER NOT NULL REFERENCES tasks(id) ON DELETE CASCADE,
+    ref TEXT NOT NULL,
+    PRIMARY KEY (task_id, ref)
+  )`);
 }

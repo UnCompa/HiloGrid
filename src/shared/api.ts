@@ -46,6 +46,10 @@ export const api = {
   createProject: (name: string) => req<Project>("/api/projects", "POST", { name }),
   renameProject: (id: number, name: string) => req(`/api/projects/${id}`, "PATCH", { name }),
   deleteProject: (id: number) => req(`/api/projects/${id}`, "DELETE"),
+  webhook: (projectId: number) => req<{ created_at: string | null }>(`/api/projects/${projectId}/webhook`),
+  createWebhook: (projectId: number) => req<{ secret: string }>(`/api/projects/${projectId}/webhook`, "POST", {}),
+  deleteWebhook: (projectId: number) => req(`/api/projects/${projectId}/webhook`, "DELETE"),
+
   members: (projectId: number) => req<Member[]>(`/api/projects/${projectId}/members`),
   setMember: (projectId: number, username: string, role: Role) => req<Member[]>(`/api/projects/${projectId}/members`, "PUT", { username, role }),
   removeMember: (projectId: number, userId: number) => req<Member[]>(`/api/projects/${projectId}/members/${userId}`, "DELETE"),

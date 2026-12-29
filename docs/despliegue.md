@@ -10,6 +10,7 @@ HiloGrid es un único proceso (API + interfaz) con SQLite o, si lo prefieres, Po
 - [Instalación manual](#instalación-manual)
 - [Dejarlo como servicio](#dejarlo-como-servicio)
 - [Proxy inverso y seguridad](#proxy-inverso-y-seguridad)
+- [Webhook de GitHub](#webhook-de-github)
 - [Copias de seguridad y actualización](#copias-de-seguridad-y-actualización)
 - [Recuperar una contraseña](#recuperar-una-contraseña)
 - [Dispositivos ARM y con pocos recursos](#dispositivos-arm-y-con-pocos-recursos)
@@ -228,6 +229,16 @@ server {
 ```
 
 Sin dominio público, una VPN (WireGuard, Tailscale…) es una alternativa más simple que exponer el puerto.
+
+## Webhook de GitHub
+
+Para que los commits y pull requests aparezcan en los hilos (ver el [README](../README.md#github)), GitHub tiene que poder hacer `POST` a `https://tu-dominio/api/webhooks/github/<id>` desde internet, con un certificado válido (deja activada «Enable SSL verification»). Con `localhost`, una IP privada o solo VPN no llegan las entregas.
+
+- Abre HiloGrid por ese mismo dominio al configurarlo: la URL que muestra sale de la barra de direcciones.
+- El proxy debe pasar el cuerpo sin modificar (la firma se calcula sobre los bytes) y las cabeceras `X-Hub-Signature-256` y `X-GitHub-Event`. Si no quieres exponer el resto, publica solo `/api/webhooks/`.
+- El tamaño máximo es 1 MB; los envíos mayores (pushes enormes) reciben `413` y no se anotan.
+- En **Settings → Webhooks → Recent Deliveries** se ve cada respuesta: `401` es secreto incorrecto, revocado o proyecto en la papelera.
+- El secreto se guarda en la base de datos (hace falta para verificar la firma): protege también sus copias de seguridad.
 
 ## Copias de seguridad y actualización
 

@@ -11,6 +11,7 @@ export const ERRORS_ES = {
   expectedText: (p: { field: string }) => `${field(p.field)}: se esperaba texto`,
   tooLong: (p: { field: string; max: number }) => `${field(p.field)}: máximo ${p.max} caracteres`,
   badChar: (p: { field: string }) => `${field(p.field)}: carácter no permitido`,
+  badSignature: () => "Firma no válida",
   forbidden: () => "No tienes permiso para esta acción",
   signIn: () => "Inicia sesión",
   setupCode: () => "Código de instalación incorrecto (míralo en la consola del servidor)",

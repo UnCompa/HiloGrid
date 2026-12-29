@@ -1,10 +1,11 @@
 import { type ReactNode, useState } from "react";
 import { Decode } from "../../shared/Decode";
 import { Dialog } from "../../shared/Dialog";
-import { IconEdit, IconMembers, IconMore, IconTrash } from "../../shared/icons";
+import { IconEdit, IconLink, IconMembers, IconMore, IconTrash } from "../../shared/icons";
 import { Logo } from "../../shared/Logo";
 import { Menu, Picker } from "../../shared/Menu";
 import { LIMITS, type Project } from "../../shared/types";
+import { GithubDialog } from "./GithubDialog";
 import { MembersDialog } from "./MembersDialog";
 import { t } from "../../shared/i18n";
 
@@ -19,7 +20,7 @@ type Props = {
 };
 
 export function ProjectHeader({ project, menu, projects, onSelect, onRename, onDelete }: Props) {
-  const [dialog, setDialog] = useState<"rename" | "delete" | "members" | null>(null);
+  const [dialog, setDialog] = useState<"rename" | "delete" | "members" | "github" | null>(null);
   const close = () => setDialog(null);
 
   return (
@@ -40,6 +41,7 @@ export function ProjectHeader({ project, menu, projects, onSelect, onRename, onD
             ...(project.role === "owner"
               ? [
                   { label: t.project.rename, icon: <IconEdit />, onSelect: () => setDialog("rename") },
+                  { label: t.project.github, icon: <IconLink />, onSelect: () => setDialog("github") },
                   { label: t.project.delete, icon: <IconTrash />, danger: true, onSelect: () => setDialog("delete") },
                 ]
               : []),
@@ -50,6 +52,7 @@ export function ProjectHeader({ project, menu, projects, onSelect, onRename, onD
       <progress className="project-progress" value={project.done} max={project.total || 1} aria-label={t.project.progress} />
 
       {dialog === "members" && <MembersDialog project={project} onClose={close} />}
+      {dialog === "github" && <GithubDialog project={project} onClose={close} />}
       {dialog === "rename" && (
         <Dialog
           title={t.project.renameTitle}

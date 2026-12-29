@@ -20,5 +20,6 @@
 .check input { width: auto; }
 .secret { border: 1px solid var(--accent-line); background: var(--accent-soft); border-radius: var(--radius-sm); padding: 8px 10px; }
 .secret code, .stack code { overflow-wrap: anywhere; font-family: var(--mono); font-size: 12px; user-select: all; }
+.steps { margin: 0; padding-left: 18px; font-size: 13px; }
 .task-fields { display: contents; }
 .read-only { margin: 0; padding: 14px 16px; border-top: 1px solid var(--line); color: var(--text-2); font-size: 12px; }

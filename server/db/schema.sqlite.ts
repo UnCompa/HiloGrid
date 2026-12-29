@@ -69,3 +69,18 @@ export const projectMembers = sqliteTable(
   { project_id: integer("project_id").notNull(), user_id: integer("user_id").notNull(), role: text("role", { enum: ROLE_KEYS }).notNull() },
   (t) => [primaryKey({ columns: [t.project_id, t.user_id] })],
 );
+
+// ---------- Webhook de GitHub ----------
+// El secreto va en claro: hace falta tal cual para calcular el HMAC.
+export const webhooks = sqliteTable("webhooks", {
+  project_id: integer("project_id").primaryKey(),
+  secret: text("secret").notNull(),
+  created_at: createdAt(),
+});
+
+/** Commits y PR ya anotados en cada tarea: la reentrega no los repite. */
+export const webhookRefs = sqliteTable(
+  "webhook_refs",
+  { task_id: integer("task_id").notNull(), ref: text("ref").notNull() },
+  (t) => [primaryKey({ columns: [t.task_id, t.ref] })],
+);

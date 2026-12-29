@@ -6,3 +6,5 @@ import * as sqlite from "./schema.sqlite";
 export const { projects, tasks, taskDeps, entries, users, sessions, apiTokens, projectMembers } = (
   PG_URL ? pg : sqlite
 ) as typeof sqlite;
+
+export const { webhooks, webhookRefs } = (PG_URL ? pg : sqlite) as typeof sqlite;

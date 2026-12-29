@@ -20,6 +20,8 @@ test("las entradas guardadas del hilo se traducen; lo desconocido se deja igual"
     [CHANGE_ES.assignee("", "Ana"), "Assignee: Unassigned → Ana"],
     [CHANGE_ES.depends("x"), "Now depends on “x”"],
     [CHANGE_ES.undepends("x"), "No longer depends on “x”"],
+    [CHANGE_ES.commit("abc1234", "o/r", "fix «x»: y"), "Commit abc1234 in o/r: “fix «x»: y”"],
+    [CHANGE_ES.pr("merged", 5, "o/r", "t"), "PR #5 merged in o/r: “t”"],
     ["Estado: Raro → Otro", "Estado: Raro → Otro"],
   ];
   for (const [stored, shown] of cases) expect(translateChange(stored, en.change)).toBe(shown);

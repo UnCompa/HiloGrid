@@ -122,6 +122,14 @@ claude mcp add --transport http hilogrid http://localhost:3000/mcp --header "Aut
 
 El agente puede listar proyectos y tareas, leer hilos, crear y editar tareas, añadir notas y resolver bloqueos, con **tus** permisos. No puede borrar. Lo que escribe aparece firmado como «Tu nombre (agente)».
 
+## GitHub
+
+Los commits y pull requests que mencionan una tarea como `HG-12` (el número que muestra su hilo; `#12` chocaría con los issues de GitHub) aparecen solos en ese hilo. No hacen falta tokens de GitHub ni conexiones salientes: es un webhook entrante.
+
+El propietario del proyecto lo configura en **menú del proyecto → Enlazar GitHub**: genera el secreto (se ve una sola vez; se puede rotar y revocar) y en el repositorio, **Settings → Webhooks → Add webhook**, pone la URL que se muestra, `application/json`, el secreto y los eventos **Pushes** y **Pull requests**. GitHub tiene que [alcanzar el servidor por HTTPS](docs/despliegue.md#webhook-de-github).
+
+Cada entrega se verifica con `X-Hub-Signature-256`, un secreto solo escribe en las tareas de su proyecto (nunca en la papelera) y las reentregas no duplican. Quien pueda abrir un PR en el repositorio (en uno público, cualquiera) puede poner su título en un hilo: trátalo como texto de terceros, también si lo lee un agente.
+
 ## Datos
 
 Los datos viven en `tablero.db` (SQLite), que se crea al arrancar y está en `.gitignore`. Para empezar de cero, detén el servidor y borra `tablero.db*`. Los datos de ejemplo se cargan solo cuando la base de datos es nueva. Las bases de datos de versiones anteriores se migran solas.
@@ -190,6 +198,8 @@ Las rutas requieren sesión (salvo `/api/auth/status`, `setup` y `login`) y devu
 | `GET /api/trash` · `POST /api/trash/{projects,tasks}/:id/restore` · `DELETE /api/trash/{projects,tasks}/:id` | Papelera: listar, restaurar o eliminar definitivamente |
 | `GET/POST /api/tasks/:id/thread` | Leer o añadir una nota al hilo (`tag`: `decision`, `blocker`, `next`) |
 | `PATCH /api/entries/:id`         | Marcar un bloqueo como resuelto (`{ "resolved": true }`) |
+| `GET/POST/DELETE /api/projects/:id/webhook` | Webhook de GitHub: estado, generar o rotar el secreto, revocar (propietario) |
+| `POST /api/webhooks/github/:id`  | Entrada de GitHub: sin sesión, autenticada por firma HMAC, máximo 1 MB |
 
 ## Contribuir
 

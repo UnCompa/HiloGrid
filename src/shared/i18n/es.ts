@@ -106,6 +106,7 @@ export const es = {
     actions: "Acciones del proyecto",
     progress: "Progreso del proyecto",
     members: "Miembros",
+    github: "Enlazar GitHub",
     rename: "Renombrar",
     renameTitle: "Renombrar proyecto",
     delete: "Eliminar proyecto",
@@ -176,7 +177,7 @@ export const es = {
 
   thread: {
     label: "Hilo de la tarea",
-    id: (id: number) => `Hilo · #${id}`,
+    id: (id: number) => `Hilo · HG-${id}`,
     actions: "Acciones de la tarea",
     delete: "Eliminar tarea",
     closeHint: "Cerrar (Esc)",
@@ -209,6 +210,30 @@ export const es = {
     loadFailed: "No se pudo cargar el hilo",
     sendFailed: "No se envió la nota",
     resolveFailed: "No se actualizó el bloqueo",
+  },
+
+  github: {
+    title: (project: string) => `GitHub en ${project}`,
+    intro: "Los commits y pull requests que mencionen una tarea como HG-12 (el número que ves en su hilo) aparecen en él.",
+    url: "URL del webhook:",
+    steps: [
+      "Genera el secreto aquí abajo y cópialo.",
+      "En GitHub: repositorio → Settings → Webhooks → Add webhook.",
+      "Pega la URL en «Payload URL», elige «application/json» como Content type y pega el secreto.",
+      "Elige «Let me select individual events» y marca Pushes y Pull requests.",
+      "GitHub tiene que poder llegar a esa URL por HTTPS.",
+    ],
+    copyNow: "Copia el secreto ahora, no se volverá a mostrar:",
+    active: (date: string) => `Webhook activo: secreto generado el ${date}.`,
+    inactive: "Sin webhook configurado.",
+    generate: "Generar secreto",
+    rotate: "Rotar secreto",
+    revoke: "Revocar",
+    rotateTitle: "¿Rotar el secreto? El actual deja de valer y hay que actualizarlo en GitHub.",
+    revokeTitle: "¿Revocar el webhook? GitHub dejará de poder escribir en este proyecto.",
+    view: "ver en GitHub",
+    loadFailed: "No se cargó el webhook",
+    changeFailed: "No se cambió el webhook",
   },
 
   trash: {
