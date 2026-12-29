@@ -87,7 +87,7 @@ Capas de superficie y bordes de 1 px. La única sombra es la del panel y los di�
 
 ## Motion
 
-Entre 120 y 260 ms, con salida suave. `animateList` (`@formkit/auto-animate`) para listas; `motion.css` para lo demás. Nada se anima solo por decorar, y todo se desactiva con `prefers-reduced-motion`.
+Entre 120 y 260 ms, con salida suave. `animateList` (`@formkit/auto-animate`) para listas; `motion.css` para lo demás. Diálogos y panel también animan la salida, con `leave()` (`src/shared/motion.ts`). Nada se anima solo por decorar, y todo se desactiva con `prefers-reduced-motion`.
 
 ## Do's and Don'ts
 

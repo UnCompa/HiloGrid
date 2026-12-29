@@ -1,4 +1,5 @@
 import { type FormEvent, useEffect, useRef } from "react";
+import { leave } from "./motion";
 
 type Props = {
   title: string;
@@ -14,19 +15,27 @@ type Props = {
 export function Dialog({ title, confirmLabel, onClose, onConfirm, input, danger }: Props) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => ref.current?.showModal(), []);
+  // close() devuelve el foco y dispara onClose.
+  const dismiss = () => leave(ref.current, () => ref.current?.close());
 
   function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (ref.current?.dataset.closing !== undefined) return; // ya enviado
     const value = String(new FormData(e.currentTarget).get("value") ?? "").trim();
     if (input && !value) return;
     onConfirm(value);
-    onClose();
+    dismiss();
   }
 
   return (
     <dialog
       ref={ref}
       className="dialog"
+      onCancel={(e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        dismiss();
+      }}
       onClose={(e) => {
         e.stopPropagation();
         onClose();
@@ -36,7 +45,7 @@ export function Dialog({ title, confirmLabel, onClose, onConfirm, input, danger 
         <h3>{title}</h3>
         {input && <input name="value" type={input.type} aria-label={input.label} defaultValue={input.initial} maxLength={input.maxLength} />}
         <div className="dialog-actions">
-          <button type="button" className="ghost" onClick={onClose}>Cancelar</button>
+          <button type="button" className="ghost" onClick={dismiss}>Cancelar</button>
           <button type="submit" className={danger ? "primary danger" : "primary"}>{confirmLabel}</button>
         </div>
       </form>

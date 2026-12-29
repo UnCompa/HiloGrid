@@ -5,6 +5,13 @@
 
 .dialog[open] { animation: rise .22s var(--ease-out); }
 .dialog[open]::backdrop { animation: fade .22s ease-out; }
+/* Salida: la marca leave() (shared/motion.ts), que espera a que terminen */
+@keyframes leave { to { opacity: 0; transform: translateY(8px) scale(.97); } }
+@keyframes fade-out { to { opacity: 0; } }
+@keyframes slide-out { to { transform: translateX(24px); opacity: 0; } }
+.dialog[open][data-closing] { animation: leave .15s ease-in forwards; pointer-events: none; }
+.dialog[open][data-closing]::backdrop { animation: fade-out .15s ease-in forwards; }
+.drawer[data-closing] { animation: slide-out .16s ease-in forwards; pointer-events: none; }
 .auth-card { animation: rise .3s var(--ease-out); }
 .quick-create { animation: pop .16s var(--ease-out); transform-origin: top; }
 .drawer { animation: slide-in .26s var(--ease-out); }
