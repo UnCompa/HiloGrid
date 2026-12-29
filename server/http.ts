@@ -31,9 +31,12 @@ export async function readBody(c: Context): Promise<Body> {
   return body as Body;
 }
 
-export function idParam(c: Context) {
-  const id = Number(c.req.param("id"));
-  if (!Number.isSafeInteger(id) || id <= 0) throw notFound();
+/** Mayor id posible: las columnas son INTEGER de 32 bits en Postgres. */
+export const MAX_ID = 2_147_483_647;
+
+export function idParam(c: Context, name = "id") {
+  const id = Number(c.req.param(name));
+  if (!Number.isSafeInteger(id) || id <= 0 || id > MAX_ID) throw notFound();
   return id;
 }
 
@@ -43,6 +46,7 @@ export function text(body: Body, key: string, max: number, label: string) {
   if (value === undefined) return undefined;
   if (typeof value !== "string") throw badRequest(`${label}: se esperaba texto`);
   if (value.length > max) throw badRequest(`${label}: máximo ${max} caracteres`);
+  if (value.includes("\0")) throw badRequest(`${label}: carácter no permitido`); // Postgres no los admite
   return value.trim();
 }
 

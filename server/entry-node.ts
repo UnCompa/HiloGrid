@@ -8,11 +8,11 @@ import { setupCode } from "./setup";
 import { onShutdown } from "./shutdown";
 import { staticFiles } from "./static";
 
-const { db, close } = await openDb(DB_PATH);
-initSchema(db);
-onShutdown(close);
+const store = await openDb(DB_PATH);
+await initSchema(store);
+onShutdown(store.close);
 
-const app = createApp(db, { setupCode: setupCode(db) });
+const app = createApp(store, { setupCode: await setupCode(store) });
 app.use("/*", staticFiles());
 
 serve({ fetch: app.fetch, port: PORT, hostname: HOST }, (info) => console.log(`HiloGrid (Node) listo en http://localhost:${info.port}`));

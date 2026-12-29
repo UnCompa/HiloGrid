@@ -74,29 +74,27 @@ const PROJECTS: { name: string; tasks: T[] }[] = [
   },
 ];
 
-export function seed(db: Db) {
-  db.transaction((tx) => {
-    for (const p of PROJECTS) {
-      const { id: project_id } = tx.insert(projects).values({ name: p.name }).returning().get();
-      const ids = p.tasks.map((t) => {
-        const created_at = ago(t.age);
-        const { id } = tx
-          .insert(tasks)
-          .values({ project_id, title: t.title, status: t.status, priority: t.priority, assignee: t.assignee, created_at })
-          .returning()
-          .get();
-        tx.insert(entries).values({ task_id: id, kind: "change", body: "Tarea creada", author: t.assignee || "Marta", created_at }).run();
-        return id;
-      });
-      p.tasks.forEach((t, i) => {
-        for (const dep of t.deps ?? []) tx.insert(taskDeps).values({ task_id: ids[i], depends_on_id: ids[dep - 1] }).run();
-        for (const [min, author, tag, body, resolved] of t.thread ?? []) {
-          const isChange = tag === "change";
-          tx.insert(entries)
-            .values({ task_id: ids[i], kind: isChange ? "change" : "note", tag: isChange ? null : tag, body, author, resolved: resolved ? 1 : 0, created_at: ago(min) })
-            .run();
-        }
-      });
+export async function seed(db: Db) {
+  for (const p of PROJECTS) {
+    const [{ id: project_id }] = await db.insert(projects).values({ name: p.name }).returning();
+    const ids: number[] = [];
+    for (const t of p.tasks) {
+      const created_at = ago(t.age);
+      const [{ id }] = await db
+        .insert(tasks)
+        .values({ project_id, title: t.title, status: t.status, priority: t.priority, assignee: t.assignee, created_at })
+        .returning();
+      await db.insert(entries).values({ task_id: id, kind: "change", body: "Tarea creada", author: t.assignee || "Marta", created_at });
+      ids.push(id);
     }
-  });
+    for (const [i, t] of p.tasks.entries()) {
+      for (const dep of t.deps ?? []) await db.insert(taskDeps).values({ task_id: ids[i], depends_on_id: ids[dep - 1] });
+      for (const [min, author, tag, body, resolved] of t.thread ?? []) {
+        const isChange = tag === "change";
+        await db
+          .insert(entries)
+          .values({ task_id: ids[i], kind: isChange ? "change" : "note", tag: isChange ? null : tag, body, author, resolved: resolved ? 1 : 0, created_at: ago(min) });
+      }
+    }
+  }
 }

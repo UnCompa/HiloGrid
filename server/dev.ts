@@ -9,11 +9,11 @@ import { initSchema } from "./db/migrate";
 import { setupCode } from "./setup";
 import { onShutdown } from "./shutdown";
 
-const { db, close } = await openDb(DB_PATH);
-initSchema(db);
-onShutdown(close);
+const store = await openDb(DB_PATH);
+await initSchema(store);
+onShutdown(store.close);
 
-const api = getRequestListener(createApp(db, { setupCode: setupCode(db) }).fetch);
+const api = getRequestListener(createApp(store, { setupCode: await setupCode(store) }).fetch);
 const http = createHttpServer((req, res) => {
   if (req.url?.startsWith("/api/") || req.url?.split("?")[0] === "/mcp") return api(req, res);
   vite.middlewares(req, res);

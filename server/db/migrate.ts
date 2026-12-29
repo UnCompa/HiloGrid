@@ -1,5 +1,7 @@
 import { sql } from "drizzle-orm";
-import type { Db } from "./index";
+import type { Db, Store } from "./index";
+import { PG_SCHEMA } from "./migrate.pg";
+import { projects } from "./schema";
 import { seed } from "./seed";
 
 const NOW = "strftime('%Y-%m-%dT%H:%M:%fZ','now')";
@@ -16,7 +18,27 @@ const tasksSql = (table: string) => `CREATE TABLE IF NOT EXISTS ${table} (
 )`;
 
 /** Crea las tablas, migra bases antiguas y carga datos de ejemplo la primera vez. */
-export function initSchema(db: Db) {
+export async function initSchema(store: Store) {
+  if (store.sqlite) initSqlite(store.sqlite);
+  // En una sola transacción: un arranque a medias no deja ejemplos a medias ni los carga dos veces.
+  await store.tx(async (db) => {
+    if (!(await firstRun(db, !!store.sqlite))) return;
+    if ((await db.select({ id: projects.id }).from(projects).limit(1)).length === 0) await seed(db);
+  });
+}
+
+async function firstRun(db: Db, isSqlite: boolean) {
+  if (isSqlite) {
+    if (db.get<{ user_version: number }>(sql.raw("PRAGMA user_version"))!.user_version !== 0) return false;
+    db.run(sql.raw("PRAGMA user_version = 1"));
+    return true;
+  }
+  const pg = db as unknown as { execute(query: unknown): Promise<unknown[]> };
+  for (const statement of PG_SCHEMA) await pg.execute(sql.raw(statement));
+  return (await pg.execute(sql.raw("INSERT INTO meta VALUES ('seeded') ON CONFLICT DO NOTHING RETURNING key"))).length > 0;
+}
+
+function initSqlite(db: Db) {
   const exec = (statement: string) => void db.run(sql.raw(statement));
   exec("PRAGMA journal_mode = WAL");
   exec("PRAGMA foreign_keys = ON");
@@ -89,11 +111,4 @@ export function initSchema(db: Db) {
     role TEXT NOT NULL CHECK (role IN ('viewer','editor','owner')),
     PRIMARY KEY (project_id, user_id)
   )`);
-
-  // Datos de ejemplo solo la primera vez
-  const version = db.get<{ user_version: number }>(sql.raw("PRAGMA user_version"))!.user_version;
-  if (version === 0) {
-    if (db.get<{ n: number }>(sql.raw("SELECT COUNT(*) AS n FROM projects"))!.n === 0) seed(db);
-    exec("PRAGMA user_version = 1");
-  }
 }

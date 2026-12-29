@@ -13,55 +13,50 @@ export type NewTask = Pick<typeof tasks.$inferInsert, "project_id" | "title" | "
 /** Quién actúa: el usuario y el nombre con el que firma en el hilo. */
 export type Actor = { user: User; author: string };
 
-export function projectTasks(db: Db, user: User, projectId: number) {
-  requireProject(db, user, projectId);
+export async function projectTasks(db: Db, user: User, projectId: number) {
+  await requireProject(db, user, projectId);
   return listTasks(db, projectId);
 }
 
-export function removeTask(db: Db, user: User, id: number) {
-  requireTask(db, user, id, "editor");
-  deleteTask(db, id);
+export async function removeTask(db: Db, user: User, id: number) {
+  await requireTask(db, user, id, "editor");
+  await deleteTask(db, id);
 }
 
-export function createTask(db: Db, { user, author }: Actor, values: NewTask) {
-  requireProject(db, user, values.project_id, "editor");
-  const id = db.transaction((tx) => {
-    const row = tx.insert(tasks).values(values).returning().get();
-    logChange(tx, row.id, "Tarea creada", author);
-    return row.id;
-  });
+export async function createTask(db: Db, { user, author }: Actor, values: NewTask) {
+  await requireProject(db, user, values.project_id, "editor");
+  const [{ id }] = await db.insert(tasks).values(values).returning();
+  await logChange(db, id, "Tarea creada", author);
   return getTask(db, id);
 }
 
-export function updateTask(db: Db, { user, author }: Actor, id: number, { deps, ...fields }: TaskPatch) {
-  requireTask(db, user, id, "editor");
-  const current = getTask(db, id)!;
+export async function updateTask(db: Db, { user, author }: Actor, id: number, { deps, ...fields }: TaskPatch) {
+  await requireTask(db, user, id, "editor");
+  const current = (await getTask(db, id))!;
   const next = { ...current, ...fields };
   const nextDeps = deps && [...new Set(deps)].filter((d) => d !== id);
   const added = nextDeps?.filter((d) => !current.deps.includes(d)) ?? [];
   const removed = nextDeps ? current.deps.filter((d) => !nextDeps.includes(d)) : [];
 
-  const titles = titlesInProject(db, current.project_id, [...added, ...removed]);
+  const titles = await titlesInProject(db, current.project_id, [...added, ...removed]);
   if (added.some((d) => !titles.has(d))) throw badRequest("Dependencia inválida");
-  if (dependsOn(db, added, id)) throw badRequest("Dependencia circular: esa tarea ya depende de esta");
+  if (await dependsOn(db, added, id)) throw badRequest("Dependencia circular: esa tarea ya depende de esta");
 
-  db.transaction((tx) => {
-    const { title, description, status, priority, assignee } = next;
-    tx.update(tasks).set({ title, description, status, priority, assignee }).where(eq(tasks.id, id)).run();
-    const log = (text: string) => logChange(tx, id, text, author);
-    if (title !== current.title) log(`Título: «${current.title}» → «${title}»`);
-    if (status !== current.status) log(`Estado: ${STATUS_LABEL[current.status]} → ${STATUS_LABEL[status]}`);
-    if (priority !== current.priority) log(`Prioridad: ${PRIORITY_LABEL[current.priority]} → ${PRIORITY_LABEL[priority]}`);
-    if (assignee !== current.assignee) log(`Responsable: ${current.assignee || "Sin asignar"} → ${assignee || "Sin asignar"}`);
+  const { title, description, status, priority, assignee } = next;
+  await db.update(tasks).set({ title, description, status, priority, assignee }).where(eq(tasks.id, id));
+  const log = (text: string) => logChange(db, id, text, author);
+  if (title !== current.title) await log(`Título: «${current.title}» → «${title}»`);
+  if (status !== current.status) await log(`Estado: ${STATUS_LABEL[current.status]} → ${STATUS_LABEL[status]}`);
+  if (priority !== current.priority) await log(`Prioridad: ${PRIORITY_LABEL[current.priority]} → ${PRIORITY_LABEL[priority]}`);
+  if (assignee !== current.assignee) await log(`Responsable: ${current.assignee || "Sin asignar"} → ${assignee || "Sin asignar"}`);
 
-    for (const d of added) {
-      tx.insert(taskDeps).values({ task_id: id, depends_on_id: d }).run();
-      log(`Ahora depende de «${titles.get(d)}»`);
-    }
-    for (const d of removed) {
-      tx.delete(taskDeps).where(and(eq(taskDeps.task_id, id), eq(taskDeps.depends_on_id, d))).run();
-      log(`Ya no depende de «${titles.get(d)}»`);
-    }
-  });
+  for (const d of added) {
+    await db.insert(taskDeps).values({ task_id: id, depends_on_id: d });
+    await log(`Ahora depende de «${titles.get(d)}»`);
+  }
+  for (const d of removed) {
+    await db.delete(taskDeps).where(and(eq(taskDeps.task_id, id), eq(taskDeps.depends_on_id, d)));
+    await log(`Ya no depende de «${titles.get(d)}»`);
+  }
   return getTask(db, id);
 }

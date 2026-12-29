@@ -1,9 +1,10 @@
 # Guía de despliegue
 
-HiloGrid es un único proceso (API + interfaz) con SQLite. Esta guía cubre las formas habituales de ponerlo en marcha, de la más simple a la más manual.
+HiloGrid es un único proceso (API + interfaz) con SQLite o, si lo prefieres, PostgreSQL. Esta guía cubre las formas habituales de ponerlo en marcha, de la más simple a la más manual.
 
 - [Elegir una opción](#elegir-una-opción)
 - [Variables de entorno](#variables-de-entorno)
+- [PostgreSQL](#postgresql)
 - [Docker](#docker)
 - [Instalador](#instalador)
 - [Instalación manual](#instalación-manual)
@@ -31,6 +32,32 @@ HiloGrid es un único proceso (API + interfaz) con SQLite. Esta guía cubre las 
 | `PORT` | `3000` | Puerto HTTP |
 | `HOST` | todas las interfaces | Interfaz en la que escucha. Usa `127.0.0.1` si hay un proxy delante |
 | `DB_PATH` | `tablero.db` | Archivo de la base de datos SQLite |
+| `DATABASE_URL` | sin definir | `postgres://usuario:contraseña@host:5432/base` usa PostgreSQL en vez de SQLite (`DB_PATH` se ignora) |
+
+## PostgreSQL
+
+SQLite es la opción por defecto y basta para un equipo pequeño. Para usar PostgreSQL define `DATABASE_URL` con una base que ya exista; las tablas y los datos de ejemplo se crean solos en el primer arranque.
+
+```bash
+DATABASE_URL=postgres://hilogrid:secreto@localhost:5432/hilogrid npm run start:node
+```
+
+Si la contraseña lleva `@ : / ? #`, codifícala en la URL (`@` → `%40`). Para TLS añade `?sslmode=require`.
+
+Con Docker Compose, el perfil `postgres` levanta también el servidor. Guarda las dos variables en un archivo `.env` junto a `docker-compose.yml` (usa una contraseña alfanumérica):
+
+```bash
+# .env
+COMPOSE_PROFILES=postgres
+POSTGRES_PASSWORD=cambia_esto
+DATABASE_URL=postgres://hilogrid:cambia_esto@postgres:5432/hilogrid
+```
+
+```bash
+docker compose up -d --build
+```
+
+**No hay migración automática de datos de SQLite a PostgreSQL:** al cambiar de motor empiezas con una base vacía (vuelve a crear el administrador). El archivo SQLite no se toca, así que quitando `DATABASE_URL` vuelves a él.
 
 ## Docker
 
@@ -203,7 +230,9 @@ Sin dominio público, una VPN (WireGuard, Tailscale…) es una alternativa más 
 
 ## Copias de seguridad y actualización
 
-Todo el estado está en un archivo SQLite (`tablero.db`; ver `DB_PATH`). Como usa modo WAL, **no copies el archivo suelto con la app en marcha**: usa una copia consistente.
+### SQLite
+
+Todo el estado está en un archivo (`tablero.db`; ver `DB_PATH`). Como usa modo WAL, **no copies el archivo suelto con la app en marcha**: usa una copia consistente.
 
 ```bash
 # Instalación normal (con el SQLite de Node, sin instalar nada más)
@@ -218,7 +247,27 @@ docker cp hilogrid:/data/copia.db ./copia.db
 
 `VACUUM INTO` falla si `copia.db` ya existe: bórrala o cambia el nombre. Para **restaurar**, detén la app, sustituye `tablero.db` por la copia y borra `tablero.db-wal` y `tablero.db-shm`.
 
-**Actualizar**
+### PostgreSQL
+
+`pg_dump` hace una copia consistente con la app en marcha:
+
+```bash
+pg_dump -Fc -d "$DATABASE_URL" -f hilogrid.dump
+# Docker Compose
+docker compose exec -T postgres pg_dump -Fc -U hilogrid hilogrid > hilogrid.dump
+```
+
+Para **restaurar**, detén la app y carga la copia (reemplaza lo que haya en la base):
+
+```bash
+pg_restore --clean --if-exists -d "$DATABASE_URL" hilogrid.dump
+# Docker Compose
+docker compose stop hilogrid
+docker compose exec -T postgres pg_restore --clean --if-exists -U hilogrid -d hilogrid < hilogrid.dump
+docker compose start hilogrid
+```
+
+### Actualizar
 
 | Instalación | Comando |
 | --- | --- |
@@ -226,7 +275,7 @@ docker cp hilogrid:/data/copia.db ./copia.db
 | Docker Compose | `git pull && docker compose up -d --build` |
 | Manual | `git pull`, `npm install`, `npm run build` y reiniciar |
 
-Los cambios de esquema se migran solos al arrancar.
+Los cambios de esquema de SQLite se migran solos al arrancar.
 
 ## Dispositivos ARM y con pocos recursos
 

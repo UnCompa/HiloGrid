@@ -2,7 +2,7 @@
 
 Gestor de proyectos minimalista basado en **Contexto + Estructura**: la claridad visual de un tablero (**Grid**) junto al seguimiento cronológico de cada tarea (**Hilo**).
 
-Todo corre en un solo proceso, **en Bun o en Node** (tú eliges): una API con **Hono**, la interfaz en **React** (empaquetada con **Vite**) y **SQLite** para los datos. No necesita ningún servicio externo.
+Todo corre en un solo proceso, **en Bun o en Node** (tú eliges): una API con **Hono**, la interfaz en **React** (empaquetada con **Vite**) y **SQLite** para los datos (o **PostgreSQL**, opcional). Por defecto no necesita ningún servicio externo.
 
 ## Características
 
@@ -71,6 +71,7 @@ Más detalle (servicio systemd/OpenRC, proxy inverso, copias de seguridad, ARM y
 | `PORT`    | `3000`               | Puerto HTTP                                                 |
 | `HOST`    | todas las interfaces | Interfaz en la que escucha (`127.0.0.1` detrás de un proxy) |
 | `DB_PATH` | `tablero.db`         | Archivo de la base de datos SQLite                          |
+| `DATABASE_URL` | sin definir     | `postgres://…` usa PostgreSQL ([guía](docs/despliegue.md#postgresql)) |
 
 ## Usuarios y permisos
 
@@ -98,11 +99,13 @@ El agente puede listar proyectos y tareas, leer hilos, crear y editar tareas, a�
 
 Los datos viven en `tablero.db` (SQLite), que se crea al arrancar y está en `.gitignore`. Para empezar de cero, detén el servidor y borra `tablero.db*`. Los datos de ejemplo se cargan solo cuando la base de datos es nueva. Las bases de datos de versiones anteriores se migran solas.
 
+Con `DATABASE_URL=postgres://…` los datos van a PostgreSQL. No hay migración automática de SQLite a PostgreSQL; la copia de seguridad está en la [guía de despliegue](docs/despliegue.md#postgresql-1).
+
 ## Arquitectura: un núcleo, dos runtimes
 
 La lógica vive en código que no sabe en qué runtime corre. Las consultas usan [Drizzle ORM](https://orm.drizzle.team) (versión 1.0 RC, la primera con driver para `node:sqlite`). Solo dos piezas dependen del runtime:
 
-- **El driver de SQLite** (`server/db/index.ts`): `bun:sqlite` en Bun y `node:sqlite` en Node.
+- **La conexión** (`server/db/index.ts`): `bun:sqlite` en Bun, `node:sqlite` en Node o `postgres` si hay `DATABASE_URL`.
 - **El punto de entrada** (`server/entry-bun.ts`, `server/entry-node.ts`): arrancan el servidor HTTP de cada runtime con el mismo `app.fetch` de Hono.
 
 En desarrollo, `server/dev.ts` monta Vite como middleware junto a la API en un solo proceso.
@@ -128,7 +131,9 @@ docs/despliegue.md     Guía de despliegue
 DESIGN.md              Sistema de diseño
 ```
 
-`server/db/schema.ts` (consultas) y `server/db/migrate.ts` (DDL) describen las mismas tablas: cambia ambos a la vez.
+Toda consulta pasa por `store.tx()`, que las pone en serie en ambos motores. `server/db/schema.sqlite.ts` y `schema.pg.ts` (consultas) y `migrate.ts` y `migrate.pg.ts` (DDL) describen las mismas tablas: cambia los cuatro a la vez. Las consultas deben valer en los dos motores.
+
+Para probar contra Postgres: `DATABASE_URL=postgres://… bun run test` (crea y borra una base temporal; el usuario necesita permiso `CREATEDB`).
 
 ## API
 

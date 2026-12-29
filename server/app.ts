@@ -1,7 +1,7 @@
 import { Hono } from "hono";
 import { createMiddleware } from "hono/factory";
 import { HTTPException } from "hono/http-exception";
-import type { Db } from "./db";
+import type { Store } from "./db";
 import { limitBody, requireJson } from "./http";
 import { type AuthEnv, requireUser } from "./modules/auth/middleware";
 import { authRoutes } from "./modules/auth/routes";
@@ -20,21 +20,21 @@ const announceWrites = createMiddleware(async (c, next) => {
 });
 
 /** API REST y MCP de HiloGrid. Solo usa APIs web estándar: corre igual en Bun y en Node. */
-export function createApp(db: Db, { setupCode }: { setupCode: string }) {
+export function createApp(store: Store, { setupCode }: { setupCode: string }) {
   const api = new Hono<AuthEnv>();
-  api.route("/auth", authRoutes(db, setupCode)); // gestiona su propia sesión
-  api.use("*", requireUser(db), announceWrites);
-  api.route("/events", eventRoutes(db));
-  api.route("/users", userRoutes(db));
-  api.route("/projects", projectRoutes(db));
-  api.route("/", taskRoutes(db));
-  api.route("/", threadRoutes(db));
+  api.route("/auth", authRoutes(store, setupCode)); // gestiona su propia sesión
+  api.use("*", requireUser(store), announceWrites);
+  api.route("/events", eventRoutes(store));
+  api.route("/users", userRoutes(store));
+  api.route("/projects", projectRoutes(store));
+  api.route("/", taskRoutes(store));
+  api.route("/", threadRoutes(store));
 
   const app = new Hono();
   app.use("/api/*", requireJson, limitBody);
   app.route("/api", api);
   app.use("/mcp", limitBody);
-  app.route("/mcp", mcpRoutes(db));
+  app.route("/mcp", mcpRoutes(store));
 
   app.onError((error, c) => {
     if (error instanceof HTTPException) return c.json({ error: error.message }, error.status);

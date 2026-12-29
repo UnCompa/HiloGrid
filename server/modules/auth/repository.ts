@@ -1,4 +1,4 @@
-import { and, eq, gt, lt, ne } from "drizzle-orm";
+import { and, eq, gt, lt, ne, sql } from "drizzle-orm";
 import type { User } from "../../../shared/domain";
 import type { Db } from "../../db";
 import { apiTokens, sessions, users } from "../../db/schema";
@@ -7,51 +7,53 @@ import { hashToken, newToken } from "./crypto";
 export const SESSION_SECONDS = 30 * 24 * 3600;
 const publicColumns = { id: users.id, username: users.username, name: users.name, is_admin: users.is_admin };
 
-export const hasUsers = (db: Db) => !!db.select({ id: users.id }).from(users).limit(1).get();
-export const listUsers = (db: Db): User[] => db.select(publicColumns).from(users).orderBy(users.id).all();
-export const findByUsername = (db: Db, username: string) =>
-  // La columna es NOCASE, así que la comparación ignora mayúsculas.
-  db.select().from(users).where(eq(users.username, username)).get();
-export const passwordHash = (db: Db, id: number) => db.select({ h: users.password_hash }).from(users).where(eq(users.id, id)).get()?.h;
+export const hasUsers = async (db: Db) => (await db.select({ id: users.id }).from(users).limit(1)).length > 0;
+export const listUsers = async (db: Db): Promise<User[]> => db.select(publicColumns).from(users).orderBy(users.id);
+export const findByUsername = async (db: Db, username: string) =>
+  // El usuario no distingue mayúsculas, en los dos motores.
+  (await db.select().from(users).where(sql`lower(${users.username}) = ${username.toLowerCase()}`))[0];
+export const passwordHash = async (db: Db, id: number) => (await db.select({ h: users.password_hash }).from(users).where(eq(users.id, id)))[0]?.h;
+export const isAdmin = async (db: Db, id: number) => (await db.select({ a: users.is_admin }).from(users).where(eq(users.id, id)))[0]?.a === true;
 
-export const insertUser = (db: Db, values: typeof users.$inferInsert): User =>
-  db.insert(users).values(values).returning(publicColumns).get();
-export const deleteUser = (db: Db, id: number) => db.delete(users).where(eq(users.id, id)).returning().all().length > 0;
+export const insertUser = async (db: Db, values: typeof users.$inferInsert): Promise<User> =>
+  (await db.insert(users).values(values).returning(publicColumns))[0];
+export const deleteUser = async (db: Db, id: number) => (await db.delete(users).where(eq(users.id, id)).returning()).length > 0;
 
 /** Cambia la contraseña y cierra las demás sesiones del usuario. */
-export function setPassword(db: Db, id: number, password_hash: string, keepSession = "") {
-  const found = db.update(users).set({ password_hash }).where(eq(users.id, id)).returning().all().length > 0;
-  db.delete(sessions).where(and(eq(sessions.user_id, id), ne(sessions.token_hash, hashToken(keepSession)))).run();
+export async function setPassword(db: Db, id: number, password_hash: string, keepSession = "") {
+  const found = (await db.update(users).set({ password_hash }).where(eq(users.id, id)).returning()).length > 0;
+  await db.delete(sessions).where(and(eq(sessions.user_id, id), ne(sessions.token_hash, hashToken(keepSession))));
   return found;
 }
 
-export function createSession(db: Db, user_id: number) {
+export async function createSession(db: Db, user_id: number) {
   const token = newToken();
-  db.delete(sessions).where(lt(sessions.expires_at, new Date().toISOString())).run();
+  await db.delete(sessions).where(lt(sessions.expires_at, new Date().toISOString()));
   const expires_at = new Date(Date.now() + SESSION_SECONDS * 1000).toISOString();
-  db.insert(sessions).values({ token_hash: hashToken(token), user_id, expires_at }).run();
+  await db.insert(sessions).values({ token_hash: hashToken(token), user_id, expires_at });
   return token;
 }
-export const deleteSession = (db: Db, token: string) => void db.delete(sessions).where(eq(sessions.token_hash, hashToken(token))).run();
+export const deleteSession = async (db: Db, token: string) => void (await db.delete(sessions).where(eq(sessions.token_hash, hashToken(token))));
 
-export const userBySession = (db: Db, token: string): User | undefined =>
-  db
-    .select(publicColumns)
-    .from(sessions)
-    .innerJoin(users, eq(users.id, sessions.user_id))
-    .where(and(eq(sessions.token_hash, hashToken(token)), gt(sessions.expires_at, new Date().toISOString())))
-    .get();
+export const userBySession = async (db: Db, token: string): Promise<User | undefined> =>
+  (
+    await db
+      .select(publicColumns)
+      .from(sessions)
+      .innerJoin(users, eq(users.id, sessions.user_id))
+      .where(and(eq(sessions.token_hash, hashToken(token)), gt(sessions.expires_at, new Date().toISOString())))
+  )[0];
 
-export const userByApiToken = (db: Db, token: string): User | undefined =>
-  db.select(publicColumns).from(apiTokens).innerJoin(users, eq(users.id, apiTokens.user_id)).where(eq(apiTokens.token_hash, hashToken(token))).get();
+export const userByApiToken = async (db: Db, token: string): Promise<User | undefined> =>
+  (await db.select(publicColumns).from(apiTokens).innerJoin(users, eq(users.id, apiTokens.user_id)).where(eq(apiTokens.token_hash, hashToken(token))))[0];
 
 const tokenColumns = { id: apiTokens.id, name: apiTokens.name, created_at: apiTokens.created_at };
-export const listTokens = (db: Db, userId: number) => db.select(tokenColumns).from(apiTokens).where(eq(apiTokens.user_id, userId)).all();
+export const listTokens = async (db: Db, userId: number) => db.select(tokenColumns).from(apiTokens).where(eq(apiTokens.user_id, userId));
 
-export function createApiToken(db: Db, user_id: number, name: string) {
+export async function createApiToken(db: Db, user_id: number, name: string) {
   const token = `hg_${newToken()}`;
-  const row = db.insert(apiTokens).values({ user_id, name, token_hash: hashToken(token) }).returning(tokenColumns).get();
+  const [row] = await db.insert(apiTokens).values({ user_id, name, token_hash: hashToken(token) }).returning(tokenColumns);
   return { ...row, token }; // el valor en claro solo se ve aquí
 }
-export const deleteToken = (db: Db, userId: number, id: number) =>
-  db.delete(apiTokens).where(and(eq(apiTokens.id, id), eq(apiTokens.user_id, userId))).returning().all().length > 0;
+export const deleteToken = async (db: Db, userId: number, id: number) =>
+  (await db.delete(apiTokens).where(and(eq(apiTokens.id, id), eq(apiTokens.user_id, userId))).returning()).length > 0;
