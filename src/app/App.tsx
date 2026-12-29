@@ -1,10 +1,9 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { UserMenu } from "../features/auth/UserMenu";
 import { BoardToolbar, type View } from "../features/board/BoardToolbar";
 import { GridView } from "../features/board/GridView";
 import { filterTasks, NO_FILTERS, relationMap, type Sort, type SortKey, sortTasks } from "../features/board/logic";
 import { TableView } from "../features/board/TableView";
-import { Overview } from "../features/overview/Overview";
 import { NewProjectForm } from "../features/projects/NewProjectForm";
 import { ProjectHeader } from "../features/projects/ProjectHeader";
 import { Sidebar } from "../features/projects/Sidebar";
@@ -18,6 +17,8 @@ import { can, LIMITS, STATUSES, type User } from "../shared/types";
 import { useBoard } from "./useBoard";
 import { useKeyboardShortcuts } from "./useKeyboardShortcuts";
 import { t } from "../shared/i18n";
+
+const Overview = lazy(() => import("../features/overview/Overview").then((m) => ({ default: m.Overview })));
 
 export function App({ user }: { user: User }) {
   const board = useBoard();
@@ -158,7 +159,9 @@ export function App({ user }: { user: User }) {
             <div className="mobile-only">{menu}</div>
           </div>
         ) : overview ? (
-          <Overview projects={projects} menu={menu} onOpen={(id, taskId) => goTo(id || undefined, taskId)} />
+          <Suspense>
+            <Overview projects={projects} menu={menu} onOpen={(id, taskId) => goTo(id || undefined, taskId)} />
+          </Suspense>
         ) : (
           <>
             <header className="topbar">
