@@ -11,16 +11,16 @@ import { AccountModal } from "./AccountModal";
 import { UsersModal } from "./UsersModal";
 import { t, useLangChoice } from "../../shared/i18n";
 
+export async function logout() {
+  // El mismo evento que una sesión caducada: Root vuelve a la pantalla de acceso.
+  if (await attempt(t.auth.logoutFailed, api.logout)) window.dispatchEvent(new Event(UNAUTHORIZED));
+}
+
 export function UserMenu({ user, onTour }: { user: User; onTour: () => void }) {
   const [open, setOpen] = useState<"account" | "users" | "trash" | null>(null);
   const close = () => setOpen(null);
   const theme = useThemeChoice();
   const language = useLangChoice();
-
-  async function logout() {
-    // El mismo evento que una sesión caducada: Root vuelve a la pantalla de acceso.
-    if (await attempt(t.auth.logoutFailed, api.logout)) window.dispatchEvent(new Event(UNAUTHORIZED));
-  }
 
   return (
     <div className="user-menu" data-tour="user">

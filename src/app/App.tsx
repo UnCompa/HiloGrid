@@ -4,6 +4,7 @@ import { BoardToolbar, type View } from "../features/board/BoardToolbar";
 import { GridView } from "../features/board/GridView";
 import { filterTasks, NO_FILTERS, relationMap, type Sort, type SortKey, sortTasks } from "../features/board/logic";
 import { TableView } from "../features/board/TableView";
+import { CommandPalette, PaletteButton } from "../features/palette/CommandPalette";
 import { NewProjectForm } from "../features/projects/NewProjectForm";
 import { ProjectHeader } from "../features/projects/ProjectHeader";
 import { Sidebar } from "../features/projects/Sidebar";
@@ -25,10 +26,20 @@ export function App({ user }: { user: User }) {
   const { ready, loadError, projects, activeId, tasks } = board;
   const active = projects.find((p) => p.id === activeId);
   const canEdit = !!active && can(active.role, "editor");
-  const menu = <UserMenu user={user} onTour={() => {
+  const tour = () => {
     setOverview(false); // el recorrido señala el tablero
     setTimeout(startTour, 100, user.id);
-  }} />;
+  };
+  const [palette, setPalette] = useState(false);
+  const searchButton = <PaletteButton onClick={() => setPalette(true)} />;
+  const userMenu = <UserMenu user={user} onTour={tour} />;
+  // Donde no hay barra lateral: el botón de la paleta junto al menú.
+  const menu = (
+    <>
+      {searchButton}
+      {userMenu}
+    </>
+  );
   const [overview, setOverview] = useState(false);
   const pendingTask = useRef<number | null>(null); // tarea a abrir cuando cambie el proyecto
 
@@ -137,7 +148,19 @@ export function App({ user }: { user: User }) {
 
   return (
     <div className={cx("app", openTask && "has-drawer")}>
-      <Sidebar menu={menu} overviewLink={overviewButton("overview-link")} projects={projects} activeId={overview ? null : activeId} onSelect={goTo} onCreate={board.createProject} />
+      <Sidebar
+        menu={userMenu}
+        overviewLink={
+          <>
+            {searchButton}
+            {overviewButton("overview-link")}
+          </>
+        }
+        projects={projects}
+        activeId={overview ? null : activeId}
+        onSelect={goTo}
+        onCreate={board.createProject}
+      />
 
       <main className="main">
         {!ready ? (
@@ -215,6 +238,32 @@ export function App({ user }: { user: User }) {
           onChanged={board.refresh}
         />
       )}
+
+      <CommandPalette
+        open={palette}
+        onOpenChange={setPalette}
+        user={user}
+        projects={projects}
+        view={view}
+        onView={(next) => {
+          setOverview(false);
+          setView(next);
+        }}
+        onNew={
+          canEdit
+            ? () => {
+                setOverview(false);
+                setCreating(true);
+              }
+            : undefined
+        }
+        onOverview={showOverview}
+        onGo={(projectId, taskId) => {
+          delete drawer()?.dataset.closing;
+          goTo(projectId, taskId);
+        }}
+        onTour={tour}
+      />
     </div>
   );
 }

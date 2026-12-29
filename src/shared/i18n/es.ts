@@ -140,6 +140,14 @@ export const es = {
     shown: (shown: number, total: number) => `Se muestran ${shown} de ${total}.`,
     loadFailed: "No se cargó el resumen",
   },
+  palette: {
+    open: "Buscar o ejecutar",
+    placeholder: "Busca una tarea, un proyecto o una acción…",
+    results: "Resultados",
+    actions: "Acciones",
+    newTask: "Nueva tarea",
+    count: (n: number) => plural(n, "resultado", "resultados"),
+  },
   shortcuts: { move: "mover", open: "abrir", new: "nueva", close: "cerrar" },
 
   board: {
